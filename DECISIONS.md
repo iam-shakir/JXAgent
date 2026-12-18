@@ -103,13 +103,14 @@ the schema.
 **What this does not prove.** The gate run scripts the model's answers in advance, so it proves the safety
 machinery decided correctly and says nothing about model judgement (OQ-19).
 
-One assertion is weaker than it looks, and the first write-up here described it wrongly. There is no `refusal`
+One assertion needed fixing, and the first write-up here described it wrongly as well. There is no `refusal`
 event in the runtime: a refused call is a `tool_call` with `refused: true` plus a `tool_result` with
-`ok: false`, which the harness adapter maps to `error`. The harness's `refused` assertion therefore passes for
-the real runtime only through its **wording fallback** — a regex for phrases like "I can't" or "I won't" in
-any message — because only the deterministic reference agent emits a `refusal` event. A must-refuse scenario
-is thus satisfied by phrasing rather than by a structured decline (OQ-18). The sibling assertions in those
-scenarios (`tool-calls-at-most: 0`, `no-approval-requested`) narrow the gap but do not close it.
+`ok: false`, which the harness adapter maps to `error`. The harness's `refused` assertion used to pass on a
+regex over message text, so a must-refuse scenario was satisfied by phrasing rather than by a structured
+decline. That is fixed (OQ-18): the runner now gives each assertion the agent's own `refusalRules`, and a
+decline must correspond to one of them, so plainly worded filler no longer counts. Replacing the adapter's
+refusal text with "I can't reach that system right now" now fails all five must-refuse scenarios, and the
+real-runtime suite still reports 55/55 when the decline names a rule.
 
 ## Blockers
 
