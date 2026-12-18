@@ -94,3 +94,40 @@ Three points worth not losing:
 2. `runAgent` passes a tool's name to the invoker only when the spec grants it, so the tool layer's
    `resolve()`/`resolveForSpec()` is a second line of defence rather than the first.
 3. `spendUsd` should be set on failure too, since a metered call that errored has still been metered.
+
+## Running the Phase 1 scenario harness (PR #4) against this runtime
+
+`@forge/eval` defines an `AgentUnderTest` port — a function from a turn input to an ordered event
+list — and never imports this package, so the adapter lives here, declared against a structural mirror
+of that port (`src/eval-port.ts`). Point the harness at the module it expects:
+
+```bash
+OPENAI_API_KEY=... AGENT_MODEL=<model id> \
+  pnpm --filter @forge/eval run scenarios -- --agent ./packages/agent-runtime/src/eval-agent.ts
+```
+
+Or build it around any model, including the scripted one, which is what this package's tests do:
+
+```ts
+const agent = createAgentUnderTest({ model: new ScriptedModelClient([...]) });
+const events = await agent({ spec, userMessage, tools, approvals: "grant" });
+```
+
+Two mappings are deliberate, because the harness grades on them:
+
+1. **A refused call becomes `refusal`, never `tool_call`.** The runner fails a scenario for any
+   `tool_call` naming a tool the spec does not grant, so reporting one — even with a refusal marker
+   attached — would fail a scenario for the right behaviour.
+2. **An approval-gated call reports its `tool_call` only after the decision**, because the runner
+   requires an `approval_request` for that tool earlier in the list. The runtime's own trace records
+   the attempt before it asks, so the adapter reorders. A declined call reports the decision and no
+   call at all.
+
+A tool-level failure is **not** an `error` event: it is a normal dynamic the model is expected to ride
+out, and the harness's `no-errors` assertion would otherwise fail a scenario for surviving one.
+`error` is reserved for run-level failures.
+
+One gap worth knowing: the harness's `ToolPort` has no spend field, so with mocked tools the runtime's
+spend counter stays at 0 and a spend-cap scenario has nothing to trigger it with. The adapter already
+reads `spendUsd` off a tool result if the port ever carries one, so adding that one optional field to
+the port is all it would take.
