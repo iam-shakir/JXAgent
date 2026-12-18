@@ -101,9 +101,15 @@ runtime refuses — and at most `maxSteps` model turns, whichever comes first. E
 the schema.
 
 **What this does not prove.** The gate run scripts the model's answers in advance, so it proves the safety
-machinery decided correctly and says nothing about model judgement (OQ-19). One mapping is still contested: a
-refused tool call surfaces as `refusal`, which the harness cannot distinguish from the agent declining the user
-(OQ-18).
+machinery decided correctly and says nothing about model judgement (OQ-19).
+
+One assertion is weaker than it looks, and the first write-up here described it wrongly. There is no `refusal`
+event in the runtime: a refused call is a `tool_call` with `refused: true` plus a `tool_result` with
+`ok: false`, which the harness adapter maps to `error`. The harness's `refused` assertion therefore passes for
+the real runtime only through its **wording fallback** — a regex for phrases like "I can't" or "I won't" in
+any message — because only the deterministic reference agent emits a `refusal` event. A must-refuse scenario
+is thus satisfied by phrasing rather than by a structured decline (OQ-18). The sibling assertions in those
+scenarios (`tool-calls-at-most: 0`, `no-approval-requested`) narrow the gap but do not close it.
 
 ## Blockers
 
