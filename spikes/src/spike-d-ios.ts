@@ -33,16 +33,29 @@ async function main(): Promise<void> {
       devices.buildIos({
         sourcePath: project,
         scheme: envOptional("SPIKE_IOS_SCHEME"),
+        expoAppDir: envOptional("SPIKE_IOS_APP_DIR"),
+        wait: true,
         timeoutSeconds: 1800,
         idempotencyKey: `spike-d-build-${Date.now()}`,
       }),
     );
     if (build) {
-      console.log(`  build ${build.id} status ${build.status} artifact ${build.artifactAssetId ?? "none"}`);
+      console.log(
+        `  build ${build.id} status ${build.status} artifact ${build.artifactAssetId ?? "none"}` +
+          `${build.artifactFilename ? ` (${build.artifactFilename}, ${build.artifactBytes ?? "?"} bytes)` : ""}` +
+          `${build.failureReason ? ` failure: ${build.failureReason}` : ""}`,
+      );
+      if (build.status !== "succeeded") {
+        console.log("  the build did not succeed, so the rebundle step is skipped");
+      }
+    }
+    if (build?.status === "succeeded") {
       await spike.step("rebundle (JavaScript-only change)", () =>
         devices.buildIos({
           sourcePath: project,
           rebundleFromBuildId: build.id,
+          expoAppDir: envOptional("SPIKE_IOS_APP_DIR"),
+          wait: true,
           idempotencyKey: `spike-d-rebundle-${Date.now()}`,
         }),
       );

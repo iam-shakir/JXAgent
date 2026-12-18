@@ -39,6 +39,10 @@ magnitude rather than precision.
 | **Android APK build** | **331.4 s** on 8 cores / 16384 MiB with `--max-workers=2`, producing a 143,566,169-byte APK |
 | Sandbox snapshot / restore | 39.8 s / 28.0 s (a `/tmp` file did not survive the restore) |
 | Whole APK build, sandbox create to destroy | about 7.5 minutes |
+| iOS simulator start / screenshot / a11y tree / logs | 2357 ms / 1225 ms / 827 ms / 1096 ms |
+| Remote Xcode build (Expo, simulator) | 163.8 s → 19,015,673-byte `app.tar.gz` |
+| Xcode rebundle (JavaScript-only change) | 123.8 s — only 24% faster than a full build (OQ-14) |
+| iOS session cost | $0.097666667 for 293 metered seconds, i.e. $0.02 per minute as expected |
 
 **The finding that matters most.** The device layer is real, fast and cheap enough to build on: a
 generated app can be launched, driven and watched in a browser today. The build layer is not yet

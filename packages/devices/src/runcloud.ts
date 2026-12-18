@@ -92,13 +92,29 @@ export class RunCloudDeviceProvider implements DeviceProvider {
       : await this.cloud.xcode.build(options.sourcePath, {
           ...(options.scheme ? { scheme: options.scheme } : {}),
           ...(options.configuration ? { configuration: options.configuration } : {}),
+          ...(options.expoAppDir ? { reactNative: { expoAppDir: options.expoAppDir } } : {}),
           ...(options.timeoutSeconds ? { timeoutSeconds: options.timeoutSeconds } : {}),
           ...(options.idempotencyKey ? { idempotencyKey: options.idempotencyKey } : {}),
         });
+    return this.describeBuild(options.wait ? await this.cloud.xcode.wait(build.id) : build);
+  }
+
+  /** One mapping, so a build looks the same whether it came back queued or awaited. */
+  private describeBuild(build: { id: string; status: string }): IosBuild {
+    const raw = build as {
+      artifact?: { assetId?: string | null; filename?: string; byteSize?: number | null };
+      failure?: { reason?: string };
+      error?: { message?: string };
+    };
     return {
       id: build.id,
       status: build.status,
-      artifactAssetId: (build as { artifact?: { assetId?: string } }).artifact?.assetId,
+      ...(raw.artifact?.assetId ? { artifactAssetId: raw.artifact.assetId } : {}),
+      ...(raw.artifact?.filename ? { artifactFilename: raw.artifact.filename } : {}),
+      ...(typeof raw.artifact?.byteSize === "number" ? { artifactBytes: raw.artifact.byteSize } : {}),
+      ...(raw.failure?.reason ?? raw.error?.message
+        ? { failureReason: raw.failure?.reason ?? raw.error?.message }
+        : {}),
       raw: build,
     };
   }

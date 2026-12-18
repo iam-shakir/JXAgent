@@ -45,6 +45,10 @@ export interface IosBuildOptions {
   scheme?: string;
   /** Mirrors the SDK's `XcodeConfiguration`. */
   configuration?: "Debug" | "Release";
+  /** Expo projects: the directory holding the app, so run.cloud applies its React Native handling. */
+  expoAppDir?: string;
+  /** Poll until the build settles instead of returning the queued job. */
+  wait?: boolean;
   /** JavaScript-only change applied to a compatible native shell. */
   rebundleFromBuildId?: string;
   timeoutSeconds?: number;
@@ -55,6 +59,10 @@ export interface IosBuild {
   id: string;
   status: string;
   artifactAssetId?: string;
+  artifactFilename?: string;
+  artifactBytes?: number;
+  /** Present when the build failed; the tail of the build's own output. */
+  failureReason?: string;
   raw: unknown;
 }
 
