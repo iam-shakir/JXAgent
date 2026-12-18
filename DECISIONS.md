@@ -16,6 +16,7 @@ number we have not run.
 | D9 | Default agent limits | 25 steps, $2 per day | Users can change both in Settings | Decided |
 | D10 | Test bar | 10 scenarios per agent, including injection and over-limit cases | — | Decided |
 | D11 | Preview cost per minute | **$0.02 per device minute, measured.** run.cloud metered a 5 s Android session and a 5 s iOS session at $0.001666667 each, and a 9 s session at $0.003 — exactly the published rate. A full APK build costs roughly **$0.025** at the published sandbox rates (8 cores x 480 s and 16 GiB x 480 s), which makes builds about 250x cheaper than preview minutes. The unit economics therefore turn on preview time, not builds | Device cost metered; build cost computed from published rates | Measured / computed |
+| D12 | Model provider | An OpenAI-compatible gateway via `OPENAI_BASE_URL`, modelled on TokenRouter, with the model id in `FORGE_BUILDER_MODEL` | The runtime reads `OPENAI_API_KEY` and `OPENAI_BASE_URL` and the builder reads `FORGE_BUILDER_MODEL`, so one gateway reaches several vendors with no new adapter. Verified reachable: https://api.tokenrouter.com/v1/chat/completions answers a correct OpenAI-shaped 401 without a key. The key is deliberately not in the repository and must arrive as a project variable; the key pasted into chat on 2026-12-18 was flagged for rotation | Decided; key pending |
 
 ## Phase 0 measurements (2026-12-18)
 
