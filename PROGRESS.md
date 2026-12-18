@@ -1,0 +1,30 @@
+# Progress
+
+Current phase: **Phase 0 — Validate**. Phase 0 gate: a live emulator stream works in a browser.
+
+| Phase | Goal | Gate | Status |
+| --- | --- | --- | --- |
+| 0 | Validate the risky assumptions with throwaway spikes | Live emulator stream works in a browser | In progress |
+| 1 | Agent MVP: prompt to a working, approval-gated web agent | 5 sample agents pass scenario tests | Not started |
+| 2 | Android builder: prompt to a tested APK | 7 of 10 benchmark prompts end in a working APK | Not started |
+| 3 | iOS: same pipeline plus TestFlight | First generated app accepted into TestFlight | Not started |
+| 4 | Desktop: Mac and Windows installers | Signed installers run on clean machines | Not started |
+| 5 | Launch: metering, billing, security, beta | Paying beta users; cost per project known | Not started |
+
+## Session log
+
+| Date | Session | Did | Left |
+| --- | --- | --- | --- |
+| 2026-12-18 | Scaffold | Created the monorepo (apps/web, packages/devices, packages/build, spikes) and the context docs. Wrote the `DeviceProvider` and `BuildProvider` interfaces with run.cloud, E2B and Daytona adapters. | Spikes A–E need the provider keys to produce measured numbers; see `OPEN_QUESTIONS.md` and `DECISIONS.md`. |
+| 2026-12-18 | Spikes | Wrote spikes A–E and the builder web page plus the session route. The provider keys were declined, so no spike has produced a number yet. | Numbers stay missing until the keys exist (OQ-10). |
+| 2026-12-18 | Research | Confirmed every provider call against the official docs and the installed packages, and recorded the published list prices ($0.02 per simulator minute, Xcode builds free, $0.0504/vCPU-hour for sandboxes). OQ-1 to OQ-8 are resolved; the reference is kept in `docs/sdk-api-reference.md`. | OQ-10 to OQ-12 stay open: no spike has a measured number. |
+| 2026-12-18 | Keys | Owner provided `RUN_CLOUD_API_KEY` and `DAYTONA_API_KEY` and declined `E2B_API_KEY`. Implemented the Daytona adapter against its real v0 types and made provider selection follow the key that is present, so all five spikes are now runnable. | Keys arrive with a new workspace, so the spikes still have to be run and metered (OQ-10). |
+
+## Phase 0 checklist
+
+- [ ] Each spike script runs from a clean checkout
+- [ ] A browser page shows the live emulator and responds to a click
+- [ ] Click-to-response delay is measured and acceptable
+- [ ] `DECISIONS.md` names the framework and the live-view approach
+- [x] The devices and build interfaces exist, and each SDK is imported only inside its own package
+

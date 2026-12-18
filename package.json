@@ -1,0 +1,23 @@
+{
+  "name": "forge",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=22.15.0"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "build": "pnpm --filter @forge/web run build",
+    "dev:web": "pnpm --filter @forge/web run dev",
+    "spike:a": "pnpm --filter @forge/spikes run spike:a",
+    "spike:b": "pnpm --filter @forge/spikes run spike:b",
+    "spike:c": "pnpm --filter @forge/spikes run spike:c",
+    "spike:d": "pnpm --filter @forge/spikes run spike:d",
+    "spike:e": "pnpm --filter @forge/spikes run spike:e"
+  },
+  "devDependencies": {
+    "typescript": "^5"
+  }
+}
+
