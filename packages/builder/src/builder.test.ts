@@ -268,10 +268,24 @@ describe("AgentBuilder: the offline path and persistence", () => {
   });
 
   it("uses the stub when no key is configured and the real client when one is", () => {
-    assert.equal(createBuilderModel({ catalogue: CATALOGUE }).id, STUB_BUILDER_MODEL_ID);
-    assert.equal(createBuilderModel({ apiKey: "" }).id, STUB_BUILDER_MODEL_ID);
-    const real = createBuilderModel({ apiKey: "test-key", model: "gpt-4.1-mini" });
-    assert.equal(real.id, "gpt-4.1-mini");
-    assert.equal(createBuilderModel({ apiKey: "test-key" }).id, DEFAULT_BUILDER_MODEL);
+    // Hermetic on purpose: the project provides OPENAI_API_KEY in the environment, so asserting the
+    // no-key path against the ambient environment would fail on any machine that has one. The
+    // variables are cleared for the assertions and restored after, whatever happens.
+    const ambientKey = process.env.OPENAI_API_KEY;
+    const ambientModel = process.env.FORGE_BUILDER_MODEL;
+    try {
+      delete process.env.OPENAI_API_KEY;
+      delete process.env.FORGE_BUILDER_MODEL;
+      assert.equal(createBuilderModel({ catalogue: CATALOGUE }).id, STUB_BUILDER_MODEL_ID);
+      assert.equal(createBuilderModel({ apiKey: "" }).id, STUB_BUILDER_MODEL_ID);
+      const real = createBuilderModel({ apiKey: "test-key", model: "gpt-4.1-mini" });
+      assert.equal(real.id, "gpt-4.1-mini");
+      assert.equal(createBuilderModel({ apiKey: "test-key" }).id, DEFAULT_BUILDER_MODEL);
+    } finally {
+      if (ambientKey === undefined) delete process.env.OPENAI_API_KEY;
+      else process.env.OPENAI_API_KEY = ambientKey;
+      if (ambientModel === undefined) delete process.env.FORGE_BUILDER_MODEL;
+      else process.env.FORGE_BUILDER_MODEL = ambientModel;
+    }
   });
 });
