@@ -32,4 +32,7 @@ Stack decisions:
   `e2b`/`@daytona/sdk` in `packages/build`). Everywhere else imports the interfaces.
 - `OPEN_QUESTIONS.md` entries are cited by id (for example `OQ-3`) wherever an unconfirmed call is guarded
   in code, so a guard can be removed the moment the answer is known.
+- Scratch scripts used to probe a live provider stay out of the tree (hidden `.ts` files in a package are
+  ignored). Anything worth keeping becomes a rerunnable script under `spikes/`, and anything the product
+  needs becomes an adapter behind the package's interface.
 
