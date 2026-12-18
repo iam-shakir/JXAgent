@@ -14,9 +14,21 @@ importers:
 
   apps/web:
     dependencies:
+      '@forge/agent-runtime':
+        specifier: workspace:*
+        version: link:../../packages/agent-runtime
+      '@forge/agent-spec':
+        specifier: workspace:*
+        version: link:../../packages/agent-spec
+      '@forge/builder':
+        specifier: workspace:*
+        version: link:../../packages/builder
       '@forge/devices':
         specifier: workspace:*
         version: link:../../packages/devices
+      '@forge/tools':
+        specifier: workspace:*
+        version: link:../../packages/tools
       next:
         specifier: ^16
         version: 16.5.3(@opentelemetry/api@1.10.0)(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -36,6 +48,9 @@ importers:
       '@types/react-dom':
         specifier: ^19
         version: 19.3.0(@types/react@19.3.4)
+      tsx:
+        specifier: ^4
+        version: 4.23.16
       typescript:
         specifier: ^5
         version: 5.9.3
@@ -87,6 +102,28 @@ importers:
       '@types/node':
         specifier: ^24
         version: 24.19.5
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+
+  packages/builder:
+    dependencies:
+      '@forge/agent-runtime':
+        specifier: workspace:*
+        version: link:../agent-runtime
+      '@forge/agent-spec':
+        specifier: workspace:*
+        version: link:../agent-spec
+      '@forge/tools':
+        specifier: workspace:*
+        version: link:../tools
+    devDependencies:
+      '@types/node':
+        specifier: ^24
+        version: 24.19.5
+      tsx:
+        specifier: ^4
+        version: 4.23.16
       typescript:
         specifier: ^5
         version: 5.9.3
