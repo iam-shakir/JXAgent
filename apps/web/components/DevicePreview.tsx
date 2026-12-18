@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import SimulatorPanel from "./SimulatorPanel";
 
@@ -17,14 +17,14 @@ export default function DevicePreview() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("No session yet.");
 
-  async function start(): Promise<void> {
+  const start = useCallback(async (target: Platform): Promise<void> => {
     setBusy(true);
     setNotice("Creating session...");
     try {
       const response = await fetch("/api/session", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ platform }),
+        body: JSON.stringify({ platform: target }),
       });
       const body = (await response.json()) as { id?: string; viewerUrl?: string | null; error?: string };
       if (!response.ok || !body.id) throw new Error(body.error ?? `HTTP ${response.status}`);
@@ -35,7 +35,17 @@ export default function DevicePreview() {
     } finally {
       setBusy(false);
     }
-  }
+  }, []);
+
+  // Deep link straight into a running preview: /?platform=android&auto=1. The builder links
+  // here, and it lets a test drive the panel without a click.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("auto") !== "1") return;
+    const requested = params.get("platform") === "ios" ? "ios" : "android";
+    setPlatform(requested);
+    void start(requested);
+  }, [start]);
 
   async function release(): Promise<void> {
     if (!session) return;
@@ -65,7 +75,7 @@ export default function DevicePreview() {
             <option value="ios">iOS</option>
           </select>
         </label>
-        <button type="button" onClick={start} disabled={busy} style={{ padding: "6px 12px" }}>
+        <button type="button" onClick={() => void start(platform)} disabled={busy} style={{ padding: "6px 12px" }}>
           Start session
         </button>
         <button type="button" onClick={release} disabled={busy || !session} style={{ padding: "6px 12px" }}>

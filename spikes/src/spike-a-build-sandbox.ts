@@ -61,7 +61,7 @@ async function main(): Promise<void> {
     ].join(" && ");
     const result = await build.exec(sandbox.id, script, { timeoutMs: BUILD_TIMEOUT_MS });
     if (result.exitCode !== 0) {
-      throw new Error(`exit ${result.exitCode}: ${result.stderr.slice(-400)}`);
+      throw new Error(`exit ${result.exitCode}: ${(result.stdout + result.stderr).slice(-400)}`);
     }
     console.log(result.stdout.slice(-400));
   });

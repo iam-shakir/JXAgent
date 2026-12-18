@@ -23,7 +23,9 @@ async function main(): Promise<void> {
       "stat -c '%s %n' /tmp/expo-hello/android/app/build/outputs/apk/debug/app-debug.apk",
     ].join(" && ");
     const result = await build.exec(sandbox.id, script, { timeoutMs: BUILD_TIMEOUT_MS });
-    if (result.exitCode !== 0) throw new Error(`exit ${result.exitCode}: ${result.stderr.slice(-300)}`);
+    if (result.exitCode !== 0) {
+      throw new Error(`exit ${result.exitCode}: ${(result.stdout + result.stderr).slice(-300)}`);
+    }
     console.log(`  ${result.stdout.trim().split("\n").pop()}`);
   });
 
@@ -37,7 +39,9 @@ async function main(): Promise<void> {
       "stat -c '%s %n' /tmp/flutter_hello/build/app/outputs/flutter-apk/app-debug.apk",
     ].join(" && ");
     const result = await build.exec(sandbox.id, script, { timeoutMs: BUILD_TIMEOUT_MS });
-    if (result.exitCode !== 0) throw new Error(`exit ${result.exitCode}: ${result.stderr.slice(-300)}`);
+    if (result.exitCode !== 0) {
+      throw new Error(`exit ${result.exitCode}: ${(result.stdout + result.stderr).slice(-300)}`);
+    }
     console.log(`  ${result.stdout.trim().split("\n").pop()}`);
   });
 

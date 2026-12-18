@@ -10,6 +10,9 @@ import type {
 
 type V0Sandbox = Awaited<ReturnType<DaytonaV0Client["create"]>>;
 
+/** The default 60s snapshot timeout expired on a sandbox mid-Android-build in spike A. */
+const SNAPSHOT_TIMEOUT_SECONDS = 600;
+
 /**
  * Daytona implementation of {@link BuildProvider}.
  *
@@ -65,7 +68,7 @@ export class DaytonaBuildProvider implements BuildProvider {
     const sandbox = await this.get(sandboxId);
     // createSnapshot captures the filesystem under a name we choose; the name is the handle.
     const name = `forge-${Date.now()}`;
-    await sandbox.createSnapshot(name);
+    await sandbox.createSnapshot(name, SNAPSHOT_TIMEOUT_SECONDS);
     return { id: name };
   }
 
@@ -77,8 +80,26 @@ export class DaytonaBuildProvider implements BuildProvider {
 
   async destroy(sandboxId: string): Promise<void> {
     const sandbox = await this.get(sandboxId);
-    await this.client().delete(sandbox);
+    await this.deleteWithRetry(sandbox);
     this.sandboxes.delete(sandboxId);
+  }
+
+  /**
+   * A sandbox that is mid-snapshot refuses deletion with "state change in progress" (observed in
+   * spike A), which would leak a running sandbox and its cost, so wait and try again.
+   */
+  private async deleteWithRetry(sandbox: V0Sandbox, attempts = 6): Promise<void> {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        await this.client().delete(sandbox);
+        return;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (attempt >= attempts || !/in progress/i.test(message)) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 10_000));
+        await sandbox.refreshData().catch(() => undefined);
+      }
+    }
   }
 
   private client(): DaytonaV0Client {
