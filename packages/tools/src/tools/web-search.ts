@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { builtinProvenance, messageOf, toolError, toolOk } from "../results";
+import { builtinProvenance, messageOf, meteredSpendOf, toolError, toolOk } from "../results";
 import { defineTool, type ToolDefinition } from "../types";
 
 const DEFAULT_MAX_RESULTS = 5;
@@ -169,7 +169,7 @@ export const webSearchTool: ToolDefinition = defineTool({
         signal: ctx.signal,
       });
     } catch (error) {
-      return toolError(`web_search failed: ${messageOf(error)}`, provenance);
+      return toolError(`web_search failed: ${messageOf(error)}`, provenance, meteredSpendOf(error));
     }
     if (response.results.length === 0) {
       return toolOk(

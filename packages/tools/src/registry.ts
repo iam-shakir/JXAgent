@@ -4,6 +4,7 @@ import {
   builtinProvenance,
   describeInputFailure,
   describeInputShape,
+  meteredSpendOf,
   messageOf,
   toolError,
 } from "./results";
@@ -34,9 +35,11 @@ export async function invokeTool(
   try {
     return await tool.invoke(parsed.data, ctx);
   } catch (error) {
+    // A tool that throws a metered failure still reports the charge, so spend is never lost.
     return toolError(
       `${tool.name} failed before returning a result: ${messageOf(error)}`,
       builtinProvenance(tool.name),
+      meteredSpendOf(error),
     );
   }
 }

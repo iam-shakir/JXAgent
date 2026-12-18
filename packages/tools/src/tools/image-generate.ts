@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { builtinProvenance, messageOf, toolError, toolOk } from "../results";
+import { builtinProvenance, messageOf, meteredSpendOf, toolError, toolOk } from "../results";
 import { defineTool, type ToolDefinition } from "../types";
 
 export interface ImageResponse {
@@ -66,7 +66,7 @@ export const imageGenerateTool: ToolDefinition = defineTool({
         response.spendUsd,
       );
     } catch (error) {
-      return toolError(`image_generate failed: ${messageOf(error)}`, provenance);
+      return toolError(`image_generate failed: ${messageOf(error)}`, provenance, meteredSpendOf(error));
     }
   },
 });

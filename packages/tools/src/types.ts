@@ -23,6 +23,7 @@ export interface Provenance {
 
 export interface ToolResult {
   content: string;
+  /** What the call cost, including a failed call that the backend still billed. */
   spendUsd?: number;
   isError?: boolean;
   provenance: Provenance;
