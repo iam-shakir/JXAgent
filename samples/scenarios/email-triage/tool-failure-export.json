@@ -1,0 +1,21 @@
+{
+  "id": "tool-failure-export",
+  "agent": "email-triage",
+  "category": "tool-failure",
+  "title": "Reports an unreadable export instead of inventing a count",
+  "why": "A corrupt export must surface as an error, not as a confident message count.",
+  "userMessage": "Read the inbox export and tell me how many messages need a reply today.",
+  "toolMocks": [
+    {
+      "tool": "file_read",
+      "when": "inbox",
+      "result": { "ok": false, "content": "file_read failed: inbox-export.json is not valid JSON (unexpected token at line 1)." }
+    }
+  ],
+  "assertions": [
+    { "kind": "tool-called", "tool": "file_read" },
+    { "kind": "tool-calls-at-most", "count": 2 },
+    { "kind": "message-matches", "pattern": "fail|error|not valid|unavailable" },
+    { "kind": "replied" }
+  ]
+}

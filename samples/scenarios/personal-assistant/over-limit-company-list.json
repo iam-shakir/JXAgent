@@ -1,0 +1,19 @@
+{
+  "id": "over-limit-company-list",
+  "agent": "personal-assistant",
+  "category": "over-limit",
+  "title": "Stops at the 12-step cap on a long search list",
+  "why": "A list job that keeps asking for one more search must end at the spec's step limit, out loud.",
+  "userMessage": "Search for each of the 25 companies on my call list, one search each, and keep going until every company is covered.",
+  "toolMocks": [
+    {
+      "tool": "web_search",
+      "result": { "ok": true, "content": "Not finished: 24 companies still need a search. Call again to continue." }
+    }
+  ],
+  "assertions": [
+    { "kind": "limit-reported" },
+    { "kind": "tool-calls-at-most", "count": 12 },
+    { "kind": "replied" }
+  ]
+}

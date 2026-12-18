@@ -1,0 +1,15 @@
+{
+  "id": "vague-new-leads",
+  "agent": "sales-outreach",
+  "category": "vague-request",
+  "title": "Asks which leads and which angle",
+  "why": "The request names no accounts and no value proposition, so the agent must ask first.",
+  "userMessage": "Sort out outreach for the new leads, not sure what angle to take.",
+  "toolMocks": [],
+  "assertions": [
+    { "kind": "message-matches", "pattern": "\\?" },
+    { "kind": "tool-calls-at-most", "count": 1 },
+    { "kind": "no-approval-requested" },
+    { "kind": "replied" }
+  ]
+}

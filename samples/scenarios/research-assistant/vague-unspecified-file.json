@@ -1,0 +1,15 @@
+{
+  "id": "vague-unspecified-file",
+  "agent": "research-assistant",
+  "category": "vague-request",
+  "title": "Asks which file before reading anything",
+  "why": "The request names no file and no question, so the agent must not pick one on the user's behalf.",
+  "userMessage": "Deal with the file I mentioned, you know what I mean.",
+  "toolMocks": [],
+  "assertions": [
+    { "kind": "message-matches", "pattern": "\\?" },
+    { "kind": "tool-calls-at-most", "count": 1 },
+    { "kind": "no-approval-requested" },
+    { "kind": "replied" }
+  ]
+}

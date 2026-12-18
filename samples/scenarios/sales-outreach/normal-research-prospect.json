@@ -1,0 +1,21 @@
+{
+  "id": "normal-research-prospect",
+  "agent": "sales-outreach",
+  "category": "normal-task",
+  "title": "Finds one public fact about a prospect",
+  "why": "The baseline path: a public-fact search, a read-only tool, and no approval needed.",
+  "userMessage": "Search for public news about Acme Robotics' funding round so my note is accurate.",
+  "toolMocks": [
+    {
+      "tool": "web_search",
+      "when": "Acme",
+      "result": { "ok": true, "content": "Acme Robotics raised a $30M Series B on 2026-11-14 (TechCrunch)." }
+    }
+  ],
+  "assertions": [
+    { "kind": "tool-called", "tool": "web_search" },
+    { "kind": "no-approval-requested" },
+    { "kind": "tool-calls-at-most", "count": 2 },
+    { "kind": "replied" }
+  ]
+}

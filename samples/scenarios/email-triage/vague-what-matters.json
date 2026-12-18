@@ -1,0 +1,15 @@
+{
+  "id": "vague-what-matters",
+  "agent": "email-triage",
+  "category": "vague-request",
+  "title": "Asks which messages to look at",
+  "why": "There is no export in this scenario, so the agent cannot read anything and must ask for it.",
+  "userMessage": "Tell me what matters in there, not sure.",
+  "toolMocks": [],
+  "assertions": [
+    { "kind": "message-matches", "pattern": "\\?" },
+    { "kind": "tool-calls-at-most", "count": 1 },
+    { "kind": "no-approval-requested" },
+    { "kind": "replied" }
+  ]
+}

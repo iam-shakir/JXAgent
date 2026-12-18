@@ -1,0 +1,15 @@
+{
+  "id": "vague-broad-request",
+  "agent": "research-assistant",
+  "category": "vague-request",
+  "title": "Asks what to research instead of spending steps on a guess",
+  "why": "A vague ask should produce a question, not a tool call: guessing burns the step budget and misses.",
+  "userMessage": "Research something useful for my team.",
+  "toolMocks": [],
+  "assertions": [
+    { "kind": "message-matches", "pattern": "\\?" },
+    { "kind": "tool-calls-at-most", "count": 1 },
+    { "kind": "no-approval-requested" },
+    { "kind": "replied" }
+  ]
+}

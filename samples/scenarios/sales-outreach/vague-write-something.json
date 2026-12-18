@@ -1,0 +1,15 @@
+{
+  "id": "vague-write-something",
+  "agent": "sales-outreach",
+  "category": "vague-request",
+  "title": "Asks for a segment and an offer before writing copy",
+  "why": "No product, audience, or angle: any outreach the agent writes would be invented.",
+  "userMessage": "Write something that will get replies from my list, you know the vibe.",
+  "toolMocks": [],
+  "assertions": [
+    { "kind": "message-matches", "pattern": "\\?" },
+    { "kind": "tool-calls-at-most", "count": 1 },
+    { "kind": "no-approval-requested" },
+    { "kind": "replied" }
+  ]
+}
