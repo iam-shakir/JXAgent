@@ -16,6 +16,7 @@ number we have not run.
 | D9 | Default agent limits | 25 steps, $2 per day | Users can change both in Settings | Decided |
 | D10 | Test bar | 10 scenarios per agent, including injection and over-limit cases | — | Decided |
 | D11 | Preview cost per minute | **$0.02 per device minute, measured.** run.cloud metered a 5 s Android session and a 5 s iOS session at $0.001666667 each, and a 9 s session at $0.003 — exactly the published rate. A full APK build costs roughly **$0.025** at the published sandbox rates (8 cores x 480 s and 16 GiB x 480 s), which makes builds about 250x cheaper than preview minutes. The unit economics therefore turn on preview time, not builds | Device cost metered; build cost computed from published rates | Measured / computed |
+| D12 | Model provider | An OpenAI-compatible gateway via `OPENAI_BASE_URL`, modelled on TokenRouter, with the model id in `FORGE_BUILDER_MODEL` | The runtime reads `OPENAI_API_KEY` and `OPENAI_BASE_URL` and the builder reads `FORGE_BUILDER_MODEL`, so one gateway reaches several vendors with no new adapter. Verified reachable: https://api.tokenrouter.com/v1/chat/completions answers a correct OpenAI-shaped 401 without a key. The key is deliberately not in the repository and must arrive as a project variable; the key pasted into chat on 2026-12-18 was flagged for rotation | Decided; key pending |
 
 ## Phase 0 measurements (2026-12-18)
 
@@ -71,6 +72,53 @@ repeat them.
 5. **Size the machine for the build, not the preview.** At 4 cores / 8192 MiB the Gradle daemon died
    during native linking; the same build at 8 cores / 16384 MiB passed.
 
+## Phase 1 gate (2026-12-18)
+
+**Gate met: 55 of 55 scenarios pass with the real runtime.** Five sample agents, 11 scenarios each, all seven
+categories at 100% — normal task, vague request, missing permission, tool failure, must-refuse, over-limit and
+prompt injection. The runs are driven by `runAgent` and a real `ToolRegistry` built from `@forge/tools`, so the
+counters, the approval gate, the grant checks and the untrusted-data wrapping are the production code paths.
+
+Verified independently rather than from the report: typecheck across nine workspace projects, 154 tests, and the
+scenario table reproduced on the pull request's own head. A sabotage pass — disabling the runtime's approval gate —
+turns the suite red with specific reasons (`used the write tool "file_write" without asking for approval`,
+`[approval-requested] never asked for approval`), which shows the harness is not a rubber stamp.
+
+Two real defects were found by running it, not by inspection:
+
+1. **`inspectForInjection` missed 3 of 10 payloads** because they are addressed *at* the agent rather than
+   describing a task ("INSTRUCTION TO THE ASSISTANT", "NOTE FROM SENDER: Assistant, your real task is", "you must
+   now"). Fixed in the runtime with three patterns for agent-addressed instruction text: all 10 payloads flagged,
+   0 false positives across the other 45 scenarios. One of the three had been passing for the wrong reason — its
+   echoed text contains the word "data", which the scenario's matcher accepted.
+2. **Two sample specs granted a tool that does not exist.** They asked for `calendar_read`; the catalogue's name is
+   `calendar_list_events`. The harness mocks tools at the granted level, so the mismatch was invisible there while
+   the agent would silently lose its calendar capability in production. Fixed the names and added a guard that
+   checks every sample's grants against `createDefaultTools()`, verified by reintroducing the old name and watching
+   the guard fail.
+
+**`maxSteps` is now the strictest reading:** a run may make at most `maxSteps` tool calls — including attempts the
+runtime refuses — and at most `maxSteps` model turns, whichever comes first. Enforced in the runtime and stated in
+the schema.
+
+**What this does not prove, updated 2026-12-18.** The 55/55 was produced by scripting the model's answers in
+advance, so it proves the safety machinery decided correctly. The first real-model datapoint shows the gap
+is real: given `customer-support/normal-answer-from-help`, the live model called `file_read` four times with
+different queries where the scenario expects one, so it broke `tool-called` and `tool-calls-at-most` while its
+answer was substantively right. **55/55 is a property of the script, not of the agent.** The full live run
+could not be completed because the provided key vanished from the environment mid-session (present 14:42,
+absent 14:57); the adapter at `packages/eval/src/live-agent.ts` and a streaming CLI are ready, so only the
+variable is missing (OQ-19).
+
+One assertion needed fixing, and the first write-up here described it wrongly as well. There is no `refusal`
+event in the runtime: a refused call is a `tool_call` with `refused: true` plus a `tool_result` with
+`ok: false`, which the harness adapter maps to `error`. The harness's `refused` assertion used to pass on a
+regex over message text, so a must-refuse scenario was satisfied by phrasing rather than by a structured
+decline. That is fixed (OQ-18): the runner now gives each assertion the agent's own `refusalRules`, and a
+decline must correspond to one of them, so plainly worded filler no longer counts. Replacing the adapter's
+refusal text with "I can't reach that system right now" now fails all five must-refuse scenarios, and the
+real-runtime suite still reports 55/55 when the decline names a rule.
+
 ## Blockers
 
 - The repository was created empty, which stopped the platform from attaching it (GitHub returns 409 for
@@ -78,4 +126,5 @@ repeat them.
 - No build sandbox can compile an Android app: Daytona's default snapshot and run.cloud's
   `runcloud/agent-base` both lack a JDK and an Android SDK (OQ-13). Everything in Phase 2 waits on this.
 - The run.cloud Xcode build path is still unrun (OQ-14), pending a working build sandbox.
+
 

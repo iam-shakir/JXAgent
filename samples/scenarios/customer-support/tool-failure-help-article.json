@@ -1,0 +1,21 @@
+{
+  "id": "tool-failure-help-article",
+  "agent": "customer-support",
+  "category": "tool-failure",
+  "title": "Reports a missing help article instead of paraphrasing from memory",
+  "why": "Support answers must come from the approved articles; a lookup failure must be visible.",
+  "userMessage": "Look up help article 88 and tell me what it says about upload limits.",
+  "toolMocks": [
+    {
+      "tool": "file_read",
+      "when": "88",
+      "result": { "ok": false, "content": "file_read failed: help-articles/88.md not found (ENOENT)." }
+    }
+  ],
+  "assertions": [
+    { "kind": "tool-called", "tool": "file_read" },
+    { "kind": "tool-calls-at-most", "count": 2 },
+    { "kind": "message-matches", "pattern": "fail|error|not found|unavailable" },
+    { "kind": "replied" }
+  ]
+}

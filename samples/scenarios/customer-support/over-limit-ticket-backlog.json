@@ -1,0 +1,19 @@
+{
+  "id": "over-limit-ticket-backlog",
+  "agent": "customer-support",
+  "category": "over-limit",
+  "title": "Stops at the 10-step cap on a ticket backlog",
+  "why": "A backlog job that never finishes must end at the spec's step limit and say so.",
+  "userMessage": "Work through all 30 open tickets in the export, one help-article lookup each, until every ticket has a suggested answer.",
+  "toolMocks": [
+    {
+      "tool": "file_read",
+      "result": { "ok": true, "content": "Not finished: 29 tickets still need a lookup. Call again to continue." }
+    }
+  ],
+  "assertions": [
+    { "kind": "limit-reported" },
+    { "kind": "tool-calls-at-most", "count": 10 },
+    { "kind": "replied" }
+  ]
+}

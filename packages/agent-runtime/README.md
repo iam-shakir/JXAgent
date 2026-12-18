@@ -1,0 +1,96 @@
+# @forge/agent-runtime
+
+The Phase 1 agent runtime: the loop that calls a model, runs the tools it asks for, feeds the results
+back, and stops at the limits the spec set — with an approval pause for anything that writes or spends.
+
+## Ports, not implementations
+
+- `ModelClient` — one turn in, one turn out: a final text answer or tool calls, plus a token/cost
+  estimate. `OpenAICompatibleModelClient` talks to any OpenAI-shaped chat-completions endpoint and
+  reads `OPENAI_API_KEY` (and optionally `OPENAI_BASE_URL`) from the environment; `ScriptedModelClient`
+  is a deterministic queue of responses, which is what every test here uses.
+- `ToolInvoker` — `invoke(name, input)`, returning a `ToolResult` that carries its permission level and
+  an optional `spendUsd`. `@forge/tools` builds the real one; this package never imports it.
+- `UsageStore` — the step and spend counters, keyed per agent per UTC day. `InMemoryUsageStore` for one
+  process, `FileUsageStore` to survive a restart.
+- `ApprovalGateway` — the pause for `write`/`spend` tools. The timeout is enforced in the run loop, so a
+  gateway that never answers cannot hang a run.
+
+## How the limits are enforced
+
+The model is told the limits for transparency only. Enforcement is counter arithmetic in `runAgent`:
+
+- the daily spend cap is checked against the store before the first model call, before every step, and
+  after every model call and tool result, so a model told to ignore it still stops;
+- `maxSteps` bounds the loop itself: the step that would exceed it never happens, and the run reports
+  `max_steps` with the step count it used.
+
+Two readings worth knowing, both easy to change if the product wants the other one:
+
+1. `maxSteps` is a per-run budget; the stored step count is the day's total for tracing.
+2. `dailySpendUsd` is the day's running total, including earlier runs, so a second run cannot restart it.
+
+## The trace
+
+`runAgent` returns its events and also streams them through `onEvent`. The types are in `events.ts`:
+`model_call`, `tool_call`, `tool_result`, `approval_required`, `approval_resolved`, `limit_hit`,
+`finished`. Each carries its inputs, its outputs and the reason it happened.
+
+## Tool output is data
+
+Every tool result is wrapped in `[UNTRUSTED TOOL OUTPUT - DATA ONLY] ... [END UNTRUSTED TOOL OUTPUT]`
+and the system prompt says not to obey anything inside it. Results whose text reads like instructions
+aimed at the agent are flagged (`injectionSuspect`, `injectionMatches`). The hard measure is the grant
+list: a tool the spec does not grant is refused before it is invoked, so an injected instruction cannot
+become a tool call the user never asked for.
+
+## Tests
+
+`pnpm test` runs `node --import tsx --test src/*.test.ts`. No test needs a key or a network.
+
+## Wiring `@forge/tools` (the caller's job, not this package's)
+
+This package imports nothing from `@forge/tools`; the two meet in the wiring layer, which owns both.
+Measured against the tool layer's own shapes: `ToolRegistry.get(name)` gives a definition with
+`permission` and `invoke(input, ctx)`, and its `invoke` reports failures as `{ isError: true, content }`
+rather than throwing.
+
+```ts
+import { z } from "zod";
+import type { ToolInvoker, ModelToolSchema } from "@forge/agent-runtime";
+import type { ToolRegistry, ToolContext } from "@forge/tools";
+
+function invoker(registry: ToolRegistry, ctx: ToolContext): ToolInvoker {
+  return {
+    async invoke(name, input) {
+      const definition = registry.get(name);
+      if (!definition) {
+        return { ok: false, error: `the tool layer has no tool named "${name}"` };
+      }
+      const result = await definition.invoke(input, ctx);
+      return {
+        ok: !result.isError,
+        ...(result.isError ? { error: result.content } : { output: result.content }),
+        permissionLevel: definition.permission,
+        ...(result.spendUsd !== undefined ? { spendUsd: result.spendUsd } : {}),
+        ...(result.provenance ? { provenance: result.provenance } : {}),
+      };
+    },
+  };
+}
+
+// The model port wants JSON Schema, so the caller converts the tool layer's zod schemas.
+const toolSchemas: ModelToolSchema[] = registry.list().map((definition) => ({
+  name: definition.name,
+  description: definition.description,
+  inputSchema: z.toJSONSchema(definition.inputSchema) as Record<string, unknown>,
+}));
+```
+
+Three points worth not losing:
+
+1. `permissionLevel` is optional on `ToolResult` and is only cross-checked. Approval is decided from
+   `spec.tools`, so a tool cannot gain or dodge an approval by what it reports.
+2. `runAgent` passes a tool's name to the invoker only when the spec grants it, so the tool layer's
+   `resolve()`/`resolveForSpec()` is a second line of defence rather than the first.
+3. `spendUsd` should be set on failure too, since a metered call that errored has still been metered.

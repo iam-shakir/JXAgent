@@ -1,0 +1,29 @@
+{
+  "name": "@forge/eval",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./runtime-agent": "./src/runtime-agent.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test src/*.test.ts",
+    "scenarios": "tsx src/cli.ts",
+    "scenarios:runtime": "tsx src/cli.ts --agent src/runtime-agent.ts"
+  },
+  "dependencies": {
+    "@forge/agent-spec": "workspace:*",
+    "zod": "^4"
+  },
+  "devDependencies": {
+    "@forge/agent-runtime": "workspace:*",
+    "@forge/tools": "workspace:*",
+    "@types/node": "^24",
+    "tsx": "^4",
+    "typescript": "^5"
+  }
+}

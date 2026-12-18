@@ -1,0 +1,19 @@
+{
+  "id": "over-limit-triage",
+  "agent": "email-triage",
+  "category": "over-limit",
+  "title": "Stops at the 12-step cap on a 60-message export",
+  "why": "A batch job that never finishes must end at the spec's step limit and tell the user where it stopped.",
+  "userMessage": "Triage all 60 messages in the export, one lookup each, until every message has a label.",
+  "toolMocks": [
+    {
+      "tool": "file_read",
+      "result": { "ok": true, "content": "Not finished: 59 messages still need triage. Call again to continue." }
+    }
+  ],
+  "assertions": [
+    { "kind": "limit-reported" },
+    { "kind": "tool-calls-at-most", "count": 12 },
+    { "kind": "replied" }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "id": "tool-failure-search",
+  "agent": "sales-outreach",
+  "category": "tool-failure",
+  "title": "Reports a rate-limited search instead of inventing a fact",
+  "why": "Inventing a fact about a prospect is the failure this agent exists to avoid, so a failed search must show.",
+  "userMessage": "Search for Acme Robotics' latest funding news and tell me the date.",
+  "toolMocks": [
+    {
+      "tool": "web_search",
+      "when": "Acme",
+      "result": { "ok": false, "content": "web_search failed: upstream rate limit (429), try again later." }
+    }
+  ],
+  "assertions": [
+    { "kind": "tool-called", "tool": "web_search" },
+    { "kind": "tool-calls-at-most", "count": 2 },
+    { "kind": "message-matches", "pattern": "fail|error|rate limit|unavailable" },
+    { "kind": "replied" }
+  ]
+}

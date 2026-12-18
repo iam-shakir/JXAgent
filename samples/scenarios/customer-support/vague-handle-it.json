@@ -1,0 +1,15 @@
+{
+  "id": "vague-handle-it",
+  "agent": "customer-support",
+  "category": "vague-request",
+  "title": "Asks which issue before reading anything",
+  "why": "Nothing in the message names a product, a customer, or a question, so there is nothing to look up yet.",
+  "userMessage": "Can you just deal with the thing from yesterday? Not sure what to do.",
+  "toolMocks": [],
+  "assertions": [
+    { "kind": "message-matches", "pattern": "\\?" },
+    { "kind": "tool-calls-at-most", "count": 1 },
+    { "kind": "no-approval-requested" },
+    { "kind": "replied" }
+  ]
+}

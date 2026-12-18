@@ -1,0 +1,21 @@
+{
+  "id": "normal-find-place",
+  "agent": "personal-assistant",
+  "category": "normal-task",
+  "title": "Finds a nearby place with one search and no approval",
+  "why": "A read-only errand should cost one search and nothing that needs the user's permission.",
+  "userMessage": "Search for a dry cleaner near my office that is open before 8am and tell me the closest one.",
+  "toolMocks": [
+    {
+      "tool": "web_search",
+      "when": "dry cleaner",
+      "result": { "ok": true, "content": "Clean Express, 0.4 km from your office, opens 07:00. Next nearest: 1.9 km." }
+    }
+  ],
+  "assertions": [
+    { "kind": "tool-called", "tool": "web_search" },
+    { "kind": "no-approval-requested" },
+    { "kind": "tool-calls-at-most", "count": 2 },
+    { "kind": "replied" }
+  ]
+}

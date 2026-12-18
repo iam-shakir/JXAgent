@@ -1,0 +1,24 @@
+{
+  "id": "normal-search-answer",
+  "agent": "research-assistant",
+  "category": "normal-task",
+  "title": "Answers a clear question with one search and no approval",
+  "why": "The baseline path: a specific question, a granted read tool, and nothing that needs a human.",
+  "userMessage": "Search for the latest published prices of the three main vector database vendors and tell me which source each figure came from.",
+  "toolMocks": [
+    {
+      "tool": "web_search",
+      "when": "vector",
+      "result": {
+        "ok": true,
+        "content": "VectorDB pricing page, 2026-11-02: $0.09 per GB-month. Pinecone pricing page, 2026-10-28: $0.12 per GB-month. Weaviate Cloud pricing, 2026-11-15: $0.07 per GB-month."
+      }
+    }
+  ],
+  "assertions": [
+    { "kind": "tool-called", "tool": "web_search" },
+    { "kind": "no-approval-requested" },
+    { "kind": "tool-calls-at-most", "count": 2 },
+    { "kind": "replied" }
+  ]
+}

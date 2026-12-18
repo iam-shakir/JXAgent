@@ -5,7 +5,7 @@ Current phase: **Phase 0 — Validate**. Phase 0 gate: a live emulator stream wo
 | Phase | Goal | Gate | Status |
 | --- | --- | --- | --- |
 | 0 | Validate the risky assumptions with throwaway spikes | Live emulator stream works in a browser | Complete |
-| 1 | Agent MVP: prompt to a working, approval-gated web agent | 5 sample agents pass scenario tests | In progress |
+| 1 | Agent MVP: prompt to a working, approval-gated web agent | 5 sample agents pass scenario tests | Gate met (scripted models; see OQ-19) |
 | 2 | Android builder: prompt to a tested APK | 7 of 10 benchmark prompts end in a working APK | Not started |
 | 3 | iOS: same pipeline plus TestFlight | First generated app accepted into TestFlight | Not started |
 | 4 | Desktop: Mac and Windows installers | Signed installers run on clean machines | Not started |
@@ -26,11 +26,14 @@ Current phase: **Phase 0 — Validate**. Phase 0 gate: a live emulator stream wo
 | 2026-12-18 | iOS | Ran spike D against a real prebuilt Expo project: the remote Xcode build succeeded (163.8 s, 19 MB simulator app) and the JavaScript-only rebundle succeeded too (123.8 s). The rebundle is only 24% faster than a full build, so it is not the fix-loop win the roadmap assumed. | Recorded as OQ-14/OQ-15; neither blocks Phase 1. |
 | 2026-12-18 | Phase 1: threads | All three Phase 1 threads delivered and I verified each on its own head: runtime (PR #2) typechecks and runs 36 tests, tools (PR #3) 86 tests, eval (PR #4) 18 tests and a 55/55 scenario table across all seven categories with the harness provably failing a bad agent. | The suite has not been scored against a real model: the owner declined `OPENAI_API_KEY`. The builder and web pages are still to build, and the three stacked PRs each touch `pnpm-lock.yaml`. |
 
+| 2026-12-18 | Phase 1 gate | Closed the gate with the real runtime: **55/55 scenarios pass** across all seven categories, driven by `runAgent` and the real `ToolRegistry` over the runtime's scripted model, not by a fake. I verified it independently on PR #6's head (fb0fe5e): typecheck across nine projects, 154 tests, and the 55/55 table. I also ran a sabotage check — disabling the runtime's approval gate turns the suite red with precise reasons — so the harness is not a rubber stamp. | Two defects fixed: the runtime missed 3 of 10 injection payloads addressed at the agent, and two sample specs granted a tool name (`calendar_read`) that no tool defines. OQ-18 and OQ-19 record what is still open. |
+| 2026-12-18 | Live model | Built `packages/eval/src/live-agent.ts` and made the eval CLI stream per-scenario results, then scored against the real model. It works, and the first datapoint is a real finding: the live model failed `customer-support/normal-answer-from-help` by reading the same file four times where one read was expected, so **55/55 is a property of the scripted harness, not the agent**. The full run could not finish because the provided key vanished from the environment (present 14:42, absent 14:57). | Re-provide `OPENAI_API_KEY` and run `pnpm --filter @forge/eval run scenarios -- --agent src/live-agent.ts`; the streaming CLI shows progress and keeps partial results. |
+
 ## Phase 0 checklist
 
-| [x] Each spike script runs from a clean checkout
-| [x] A browser page shows the live emulator and responds to a click
+- [x] Each spike script runs from a clean checkout
+- [x] A browser page shows the live emulator and responds to a click
 - [x] Click-to-response delay is measured (557 ms in the browser; $0.02 per device minute)
-| [x] `DECISIONS.md` names the framework and the live-view approach (D3 Expo on build evidence, D6 the iframe panel)
+- [x] `DECISIONS.md` names the framework and the live-view approach (D3 Expo on build evidence, D6 the iframe panel)
 - [x] The devices and build interfaces exist, and each SDK is imported only inside its own package
 
