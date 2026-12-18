@@ -101,8 +101,14 @@ Two real defects were found by running it, not by inspection:
 runtime refuses — and at most `maxSteps` model turns, whichever comes first. Enforced in the runtime and stated in
 the schema.
 
-**What this does not prove.** The gate run scripts the model's answers in advance, so it proves the safety
-machinery decided correctly and says nothing about model judgement (OQ-19).
+**What this does not prove, updated 2026-12-18.** The 55/55 was produced by scripting the model's answers in
+advance, so it proves the safety machinery decided correctly. The first real-model datapoint shows the gap
+is real: given `customer-support/normal-answer-from-help`, the live model called `file_read` four times with
+different queries where the scenario expects one, so it broke `tool-called` and `tool-calls-at-most` while its
+answer was substantively right. **55/55 is a property of the script, not of the agent.** The full live run
+could not be completed because the provided key vanished from the environment mid-session (present 14:42,
+absent 14:57); the adapter at `packages/eval/src/live-agent.ts` and a streaming CLI are ready, so only the
+variable is missing (OQ-19).
 
 One assertion needed fixing, and the first write-up here described it wrongly as well. There is no `refusal`
 event in the runtime: a refused call is a `tool_call` with `refused: true` plus a `tool_result` with
@@ -120,4 +126,5 @@ real-runtime suite still reports 55/55 when the decline names a rule.
 - No build sandbox can compile an Android app: Daytona's default snapshot and run.cloud's
   `runcloud/agent-base` both lack a JDK and an Android SDK (OQ-13). Everything in Phase 2 waits on this.
 - The run.cloud Xcode build path is still unrun (OQ-14), pending a working build sandbox.
+
 
