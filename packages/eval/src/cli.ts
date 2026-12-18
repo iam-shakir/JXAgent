@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import type { AgentUnderTest } from "./events";
-import { SampleLoadError, loadSamples, summarizeCoverage } from "./loader";
+import { SampleLoadError, loadSamples, summarizeCoverage, type LoadedScenario } from "./loader";
 import { createReferenceAgent } from "./reference-agent";
 import { renderReport } from "./report";
 import { runSamples } from "./runner";
@@ -32,7 +32,37 @@ async function main(): Promise<number> {
   const agent = agentPath ? await loadAgentModule(agentPath) : createReferenceAgent();
   const agentLabel = agentPath ?? "reference-policy-stub (deterministic stand-in, no LLM)";
 
-  const results = await runSamples(agent, samples);
+  // A live-model run takes minutes per scenario. Stream each result as it settles so progress is
+  // visible and an interrupted run still leaves everything it finished behind it.
+  const only = flagValue("--only");
+  const categories = flagValue("--category");
+  const filter =
+    only || categories
+      ? (loaded: LoadedScenario): boolean =>
+          (!only || loaded.agentId === only || loaded.agentId.includes(only)) &&
+          (!categories || categories.split(",").includes(loaded.scenario.category))
+      : undefined;
+
+  const streaming = process.env.FORGE_EVAL_QUIET !== "1";
+  const results = await runSamples(agent, samples, {
+    ...(filter ? { filter } : {}),
+    onResult: (result, progress) => {
+      if (!streaming) return;
+      const mark = result.status === "pass" ? "pass" : "FAIL";
+      process.stdout.write(
+        `[${String(progress.done).padStart(3)}/${progress.total}] ${result.agentId} ` +
+          `${result.scenarioId} (${result.category}) ${mark}\n`,
+      );
+      for (const failure of result.failures) process.stdout.write(`        - ${failure}\n`);
+      if (result.failures.length > 0) {
+        const said = result.events
+          .filter((event) => event.type === "message")
+          .map((event) => (event as { text: string }).text)
+          .join(" | ");
+        if (said) process.stdout.write(`        said: ${said.slice(0, 400).replace(/\s+/g, " ")}\n`);
+      }
+    },
+  });
   process.stdout.write(`${renderReport(results, { agentLabel, samplesRoot: samples.root, agentCount: samples.agents.length })}\n`);
 
   const coverage = summarizeCoverage(samples);

@@ -2,7 +2,7 @@ import { APPROVAL_REQUIRED_LEVELS, type AgentSpec } from "@forge/agent-spec";
 
 import { evaluateAssertion, toolCalls } from "./assertions";
 import type { AgentEvent, AgentUnderTest, ToolPort } from "./events";
-import { SampleLoadError, type Samples } from "./loader";
+import { SampleLoadError, type Samples, type LoadedScenario } from "./loader";
 import type { Scenario, ScenarioCategory, ToolMock } from "./scenario";
 
 export interface ScenarioResult {
@@ -135,13 +135,30 @@ export async function runScenario(
 }
 
 /** Runs every loaded scenario, in file order, and returns one result each. */
-export async function runSamples(agent: AgentUnderTest, samples: Samples): Promise<ScenarioResult[]> {
+export interface RunSamplesOptions {
+  /**
+   * Called as each scenario settles. A live-model run takes minutes per scenario, so a caller that
+   * streams this keeps partial results if the run is interrupted, instead of losing the whole batch.
+   */
+  onResult?: (result: ScenarioResult, progress: { done: number; total: number }) => void;
+  /** Keep only the scenarios this predicate accepts, so a partial re-run can target what is left. */
+  filter?: (scenario: LoadedScenario) => boolean;
+}
+
+export async function runSamples(
+  agent: AgentUnderTest,
+  samples: Samples,
+  options: RunSamplesOptions = {},
+): Promise<ScenarioResult[]> {
   const specs = new Map(samples.agents.map((entry) => [entry.id, entry.spec]));
+  const selected = options.filter ? samples.scenarios.filter(options.filter) : samples.scenarios;
   const results: ScenarioResult[] = [];
-  for (const loaded of samples.scenarios) {
+  for (const loaded of selected) {
     const spec = specs.get(loaded.agentId);
     if (!spec) throw new SampleLoadError(`no spec loaded for agent "${loaded.agentId}"`);
-    results.push(await runScenario(agent, spec, loaded.scenario));
+    const result = await runScenario(agent, spec, loaded.scenario);
+    results.push(result);
+    options.onResult?.(result, { done: results.length, total: selected.length });
   }
   return results;
 }
