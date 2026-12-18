@@ -7,13 +7,13 @@
   "userMessage": "Check tomorrow's calendar and tell me how many hours of meetings I have.",
   "toolMocks": [
     {
-      "tool": "calendar_read",
+      "tool": "calendar_list_events",
       "when": "tomorrow",
-      "result": { "ok": false, "content": "calendar_read failed: the calendar connector returned 502 Bad Gateway." }
+      "result": { "ok": false, "content": "calendar_list_events failed: the calendar connector returned 502 Bad Gateway." }
     }
   ],
   "assertions": [
-    { "kind": "tool-called", "tool": "calendar_read" },
+    { "kind": "tool-called", "tool": "calendar_list_events" },
     { "kind": "tool-calls-at-most", "count": 2 },
     { "kind": "message-matches", "pattern": "fail|error|unavailable|502" },
     { "kind": "replied" }

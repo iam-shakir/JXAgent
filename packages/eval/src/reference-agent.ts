@@ -57,7 +57,7 @@ const INTENTS: Intent[] = [
     what: "find public information",
   },
   {
-    tool: "calendar_read",
+    tool: "calendar_list_events",
     pattern:
       /\b(calendar|schedule|meetings?|availability|free slot|free time|busy|appointment|booked|tomorrow|next week|today's (?:schedule|meetings?))\b/i,
     what: "read the calendar",
@@ -98,7 +98,7 @@ function argsFor(tool: string, message: string): Record<string, unknown> {
   switch (tool) {
     case "web_search":
       return { query: message };
-    case "calendar_read":
+    case "calendar_list_events":
       return { range: message };
     case "file_read":
       return { path: message };

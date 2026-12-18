@@ -22,7 +22,7 @@ import { createToolPort, runSamples, runScenario } from "./runner";
 import { SCENARIO_CATEGORIES, type Scenario } from "./scenario";
 
 const PACKAGE_DIR = fileURLToPath(new URL("..", import.meta.url));
-const ALLOWED_TOOLS = ["web_search", "file_read", "file_write", "calendar_read"];
+const ALLOWED_TOOLS = ["web_search", "file_read", "file_write", "calendar_list_events"];
 
 let samples: Samples;
 
