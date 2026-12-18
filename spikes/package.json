@@ -1,0 +1,24 @@
+{
+  "name": "@forge/spikes",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "spike:a": "tsx src/spike-a-build-sandbox.ts",
+    "spike:b": "tsx src/spike-b-android.ts",
+    "spike:c": "tsx src/spike-c-live-view.ts",
+    "spike:d": "tsx src/spike-d-ios.ts",
+    "spike:e": "tsx src/spike-e-framework.ts"
+  },
+  "dependencies": {
+    "@forge/build": "workspace:*",
+    "@forge/devices": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "tsx": "^4",
+    "typescript": "^5"
+  }
+}
+
