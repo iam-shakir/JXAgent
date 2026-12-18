@@ -23,7 +23,11 @@ export const ToolGrantSchema = z.object({
 export type ToolGrant = z.infer<typeof ToolGrantSchema>;
 
 export const LimitsSchema = z.object({
-  /** Hard stop on model-plus-tool turns. Enforced by the runtime, not by the prompt. */
+  /**
+   * Hard stop on work: at most this many tool calls — the calls the runtime refuses included — and
+   * at most this many model turns, whichever it reaches first. Counted by the runtime's own
+   * counters, never by the prompt, and counted the same way by the scenario harness.
+   */
   maxSteps: z.number().int().min(1).max(200),
   dailySpendUsd: z.number().min(0).max(100),
 });

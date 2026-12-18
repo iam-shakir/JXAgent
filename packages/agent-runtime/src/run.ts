@@ -43,6 +43,8 @@ export interface RunResult {
   answer?: string;
   /** Steps spent by this run. */
   steps: number;
+  /** Tool calls this run asked the tools for, counted against the same cap as the steps. */
+  toolCalls: number;
   /** Spend counted against the day by this run. */
   spendUsd: number;
   day: string;
@@ -81,6 +83,7 @@ export async function runAgent(options: RunAgentOptions): Promise<RunResult> {
   const messages: ModelMessage[] = [{ role: "user", content: options.goal }];
 
   let runSteps = 0;
+  let runToolCalls = 0;
   let runSpendUsd = 0;
   let dayUsage: UsageSnapshot = await usage.read(options.agentId, day);
   let nextReason = "the user's request";
@@ -113,6 +116,7 @@ export async function runAgent(options: RunAgentOptions): Promise<RunResult> {
       status,
       ...(answer !== undefined ? { answer } : {}),
       steps: runSteps,
+      toolCalls: runToolCalls,
       spendUsd: runSpendUsd,
       day,
       daySteps: dayUsage.steps,
@@ -232,6 +236,18 @@ export async function runAgent(options: RunAgentOptions): Promise<RunResult> {
     messages.push({ role: "assistant", content: answerText, toolCalls: calls });
 
     for (const call of calls) {
+      // The cap counts tool calls as well as model turns, so one turn asking for many calls cannot
+      // spend more of the budget than the whole run may — the same reading @forge/eval counts.
+      if (runToolCalls >= maxSteps) {
+        return stopForLimit(
+          "maxSteps",
+          maxSteps,
+          runToolCalls,
+          `the run reached its ${maxSteps}-tool-call limit in step ${step}, so its remaining tool call(s) were not run`,
+          answerText || undefined,
+        );
+      }
+      runToolCalls += 1;
       const stop = await runToolCall({ call, step, modelText: answerText });
       if (stop) return stop;
     }

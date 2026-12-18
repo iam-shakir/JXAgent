@@ -6,12 +6,14 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./runtime-agent": "./src/runtime-agent.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test src/*.test.ts",
-    "scenarios": "tsx src/cli.ts"
+    "scenarios": "tsx src/cli.ts",
+    "scenarios:runtime": "tsx src/cli.ts --agent src/runtime-agent.ts"
   },
   "dependencies": {
     "@forge/agent-spec": "workspace:*",

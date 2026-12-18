@@ -7,10 +7,15 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test test/*.test.ts"
   },
   "dependencies": {
+    "@forge/agent-runtime": "workspace:*",
+    "@forge/agent-spec": "workspace:*",
+    "@forge/builder": "workspace:*",
     "@forge/devices": "workspace:*",
+    "@forge/tools": "workspace:*",
     "next": "^16",
     "react": "^19",
     "react-dom": "^19"
@@ -19,6 +24,7 @@
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "tsx": "^4",
     "typescript": "^5"
   }
 }
