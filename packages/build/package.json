@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@daytona/sdk": "^2",
+    "@run-cloud/sdk": "^0.84.1",
     "e2b": "^2"
   },
   "devDependencies": {

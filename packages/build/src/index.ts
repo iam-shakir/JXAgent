@@ -1,9 +1,11 @@
 import { DaytonaBuildProvider } from "./daytona";
 import { E2bBuildProvider, E2B_ANDROID_TEMPLATE } from "./e2b";
+import { RunCloudBuildProvider } from "./runcloud";
 import type { BuildProvider, BuildProviderName } from "./types";
 
 export { E2bBuildProvider, E2B_ANDROID_TEMPLATE } from "./e2b";
 export { DaytonaBuildProvider } from "./daytona";
+export { RunCloudBuildProvider, ANDROID_ENV, ANDROID_TOOLCHAIN_SETUP } from "./runcloud";
 export * from "./types";
 
 /**
@@ -12,6 +14,8 @@ export * from "./types";
  */
 export function createBuildProvider(name?: BuildProviderName): BuildProvider {
   const chosen = name ?? (process.env.E2B_API_KEY ? "e2b" : "daytona");
-  return chosen === "e2b" ? new E2bBuildProvider() : new DaytonaBuildProvider();
+  if (chosen === "e2b") return new E2bBuildProvider();
+  if (chosen === "runcloud") return new RunCloudBuildProvider();
+  return new DaytonaBuildProvider();
 }
 

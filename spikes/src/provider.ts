@@ -9,7 +9,9 @@ import { envOptional, requireKey } from "./lib";
 export function resolveBuildProvider(): BuildProviderName {
   const requested = envOptional("SPIKE_BUILD_PROVIDER") as BuildProviderName | undefined;
   if (requested) {
-    requireKey(requested === "e2b" ? "E2B_API_KEY" : "DAYTONA_API_KEY");
+    requireKey(
+      requested === "e2b" ? "E2B_API_KEY" : requested === "runcloud" ? "RUN_CLOUD_API_KEY" : "DAYTONA_API_KEY",
+    );
     return requested;
   }
   if (envOptional("E2B_API_KEY")) return "e2b";

@@ -40,6 +40,11 @@ export class E2bBuildProvider implements BuildProvider {
     return { exitCode: result.exitCode, stdout: result.stdout, stderr: result.stderr };
   }
 
+  /** E2B holds a long command open, so this is the same call. */
+  execLong(sandboxId: string, command: string, options?: { timeoutMs?: number }): Promise<ExecResult> {
+    return this.exec(sandboxId, command, options);
+  }
+
   async writeFile(sandboxId: string, path: string, content: string | Uint8Array): Promise<void> {
     const sandbox = await this.get(sandboxId);
     await sandbox.files.write(path, content);

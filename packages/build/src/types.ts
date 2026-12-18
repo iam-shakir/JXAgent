@@ -5,13 +5,19 @@ export interface SandboxHandle {
   raw: unknown;
 }
 
-export type BuildProviderName = "e2b" | "daytona";
+export type BuildProviderName = "e2b" | "daytona" | "runcloud";
 
 export interface CreateSandboxOptions {
   /** Provider template or image name. */
   template?: string;
   /** Lifetime cap in milliseconds. */
   timeoutMs?: number;
+  /** Requested cores, where the provider lets you size the machine. */
+  cpu?: number;
+  /** Requested memory in MiB, where the provider lets you size the machine. */
+  memoryMb?: number;
+  /** Requested disk in GiB, where the provider lets you size the machine. */
+  diskGb?: number;
 }
 
 export interface ExecResult {
@@ -32,6 +38,12 @@ export interface BuildProvider {
   readonly name: BuildProviderName;
   createSandbox(options?: CreateSandboxOptions): Promise<SandboxHandle>;
   exec(sandboxId: string, command: string, options?: { timeoutMs?: number }): Promise<ExecResult>;
+  /**
+   * Run a command that may outlive one request. Providers differ: E2B and Daytona hold a command
+   * open, while a run.cloud `exec` stream is closed partway through a long build (observed at about
+   * 4.3 minutes), so that provider detaches the command and polls for its exit code.
+   */
+  execLong(sandboxId: string, command: string, options?: { timeoutMs?: number }): Promise<ExecResult>;
   writeFile(sandboxId: string, path: string, content: string | Uint8Array): Promise<void>;
   readFile(sandboxId: string, path: string): Promise<string>;
   snapshot(sandboxId: string): Promise<SnapshotRef>;

@@ -52,6 +52,11 @@ export class DaytonaBuildProvider implements BuildProvider {
     return { exitCode: response.exitCode, stdout: response.result, stderr: "" };
   }
 
+  /** Daytona holds a long command open, so this is the same call. */
+  execLong(sandboxId: string, command: string, options?: { timeoutMs?: number }): Promise<ExecResult> {
+    return this.exec(sandboxId, command, options);
+  }
+
   async writeFile(sandboxId: string, path: string, content: string | Uint8Array): Promise<void> {
     const sandbox = await this.get(sandboxId);
     const buffer = typeof content === "string" ? Buffer.from(content, "utf8") : Buffer.from(content);
