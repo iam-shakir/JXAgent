@@ -263,6 +263,29 @@ describe("the harness adapter", () => {
     assert.equal(result.permissionLevel, "read", "the level comes from the grant, not the port");
   });
 
+  it("keeps the charge on a failed call, so a billed failure is not lost", async () => {
+    // The shape `@forge/tools` returns for a failure the provider still billed: `isError` with a
+    // `spendUsd`. The adapter must not drop it on the error path.
+    const invoker = toToolInvoker(
+      {
+        available: () => ["web_search"],
+        async call() {
+          return {
+            ok: false,
+            content: "web_search failed after the provider billed the call",
+            spendUsd: 0.02,
+          } as { ok: boolean; content: string };
+        },
+      },
+      new Map([["web_search", "spend"]]),
+    );
+    const result = await invoker.invoke("web_search", { query: "renewal" });
+    assert.equal(result.ok, false);
+    assert.match(result.error ?? "", /provider billed/);
+    assert.equal(result.spendUsd, 0.02, "a billed failure still charges the cap");
+    assert.equal(result.permissionLevel, "spend");
+  });
+
   it("refuses a tool the spec does not grant without asking the port", async () => {
     let asked = false;
     const invoker = toToolInvoker(

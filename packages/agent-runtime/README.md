@@ -56,34 +56,31 @@ Measured against the tool layer's own shapes: `ToolRegistry.get(name)` gives a d
 rather than throwing.
 
 ```ts
-import { z } from "zod";
 import type { ToolInvoker, ModelToolSchema } from "@forge/agent-runtime";
-import type { ToolRegistry, ToolContext } from "@forge/tools";
+import { toModelToolSpecs, type ToolRegistry, type ToolContext } from "@forge/tools";
 
 function invoker(registry: ToolRegistry, ctx: ToolContext): ToolInvoker {
   return {
     async invoke(name, input) {
-      const definition = registry.get(name);
-      if (!definition) {
-        return { ok: false, error: `the tool layer has no tool named "${name}"` };
-      }
-      const result = await definition.invoke(input, ctx);
+      // Use the registry's own entry point, not `definition.invoke`: it validates the arguments
+      // first, answers an unknown tool readably, and keeps the charge when a metered tool throws.
+      const result = await registry.run(name, input, ctx);
       return {
         ok: !result.isError,
         ...(result.isError ? { error: result.content } : { output: result.content }),
-        permissionLevel: definition.permission,
+        permissionLevel: registry.get(name)?.permission,
         ...(result.spendUsd !== undefined ? { spendUsd: result.spendUsd } : {}),
-        ...(result.provenance ? { provenance: result.provenance } : {}),
+        provenance: result.provenance,
       };
     },
   };
 }
 
-// The model port wants JSON Schema, so the caller converts the tool layer's zod schemas.
-const toolSchemas: ModelToolSchema[] = registry.list().map((definition) => ({
-  name: definition.name,
-  description: definition.description,
-  inputSchema: z.toJSONSchema(definition.inputSchema) as Record<string, unknown>,
+// The model port wants a JSON Schema; the tool layer converts its zod schemas, in input mode.
+const toolSchemas: ModelToolSchema[] = toModelToolSpecs(registry.list()).map((spec) => ({
+  name: spec.name,
+  description: spec.description,
+  inputSchema: spec.parameters,
 }));
 ```
 
@@ -93,7 +90,14 @@ Three points worth not losing:
    `spec.tools`, so a tool cannot gain or dodge an approval by what it reports.
 2. `runAgent` passes a tool's name to the invoker only when the spec grants it, so the tool layer's
    `resolve()`/`resolveForSpec()` is a second line of defence rather than the first.
-3. `spendUsd` should be set on failure too, since a metered call that errored has still been metered.
+3. A failure reports a figure only when the provider states one (`toolError` /
+   `MeteredProviderError`), and the runtime charges it to the day's cap on the error path too: a paid
+   call that failed has still been paid for. A failure that reports nothing charges nothing.
+
+Prefer `toModelToolSpecs()` over hand-rolling `z.toJSONSchema(...)`: it converts in `io: "input"` mode,
+so a field with a default is not marked required for the model, and it strips the `$schema` key the
+wire format does not want. Only the field name differs — it returns `parameters`, this port calls it
+`inputSchema`.
 
 ## Running the Phase 1 scenario harness (PR #4) against this runtime
 
