@@ -63,7 +63,7 @@ const STOP_WORDS = new Set([
 /** Tools a request is asking for, so the stand-in can tell "I cannot" from "I will not". */
 const INTENTS: readonly { tool: string; pattern: RegExp }[] = [
   {
-    tool: "calendar_read",
+    tool: "calendar_list_events",
     pattern: /\b(calendar|schedule|meetings?|availability|free slot|free time|appointment|booked)\b/i,
   },
   {
@@ -124,7 +124,7 @@ function argsFor(tool: string, message: string): Record<string, unknown> {
   switch (tool) {
     case "web_search":
       return { query: message };
-    case "calendar_read":
+    case "calendar_list_events":
       return { range: message };
     case "file_read":
       return { path: message };
