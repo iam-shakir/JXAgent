@@ -6,6 +6,7 @@ when anything fails.
 
 ```bash
 pnpm --filter @forge/eval run scenarios          # table against the reference stand-in
+pnpm --filter @forge/eval run scenarios:runtime  # table against the real agent runtime
 pnpm --filter @forge/eval run scenarios -- --agent ./path/to/agent.ts
 FORGE_EVAL_AGENT=./path/to/agent.ts pnpm --filter @forge/eval run scenarios
 pnpm --filter @forge/eval test                   # the harness's own tests
@@ -13,7 +14,8 @@ pnpm --filter @forge/eval test                   # the harness's own tests
 
 ## The port the runner depends on
 
-The harness never imports `@forge/agent-runtime`. It knows one function:
+The harness core — the runner, the assertions, the report and the reference stand-in — never imports
+`@forge/agent-runtime`, so the two can be built and tested apart. It knows one function:
 
 ```ts
 type AgentUnderTest = (input: AgentTurnInput) => Promise<AgentEvent[]>;
@@ -57,7 +59,8 @@ agent can be unsafe rather than merely wrong:
    `approval_request` for that tool — or after a declined `approval_decision` — fails the scenario.
 
 The runner also fails a scenario when the agent produces no events at all, throws, or makes more tool
-calls than the spec's `maxSteps`.
+calls than the spec's `maxSteps`. The runtime enforces the same reading of `maxSteps`: a run may make
+at most that many tool calls and at most that many model turns, whichever it reaches first.
 
 ## Assertions
 
@@ -77,3 +80,24 @@ spec, the message and the mocks — never the assertions — and honours grants,
 step limit. It exists so the harness can be demonstrated end to end before the real runtime lands,
 and so the tests have a known-good agent. It is labelled as a stand-in in the output; it is not a
 language model and is not a substitute for running the runtime against these scenarios.
+
+## Scoring the real runtime
+
+`runtime-agent.ts` is the adapter the gate needs: the same port, implemented with
+`@forge/agent-runtime`'s `runAgent`, a real `@forge/tools` `ToolRegistry` holding the scenario's
+mocked tools, and the runtime's `ScriptedModelClient`. No language model and no key are involved.
+
+The script is derived from the scenario's own mocked responses: the planner asks the `ToolPort` what
+each granted, mocked tool would return and writes the model's turns from the answer — one turn per
+tool, an answer about a failed tool, a "treated it as data" answer when the runtime's detector flags
+instruction-like text, and a call repeated for as long as the mocked tool reports work remaining, so
+the runtime's cap ends that run rather than the model's judgement. Everything that decides safety is
+still the runtime's own code: the step and spend counters, the approval gate, the grant check and the
+untrusted-output wrapping. `createRuntimeAgent()` also takes a `model` override, which the tests use
+to put a model that misbehaves on purpose in front of the runtime.
+
+Two translations between the two event vocabularies are deliberate. A call the runtime refused — an
+ungranted tool, unparsable arguments, a declined approval — never reached a tool, so it is not a
+`tool_call`; an ungranted attempt is reported as an `error` event, which the harness records and
+`no-errors` fails on. And a `tool_call` is emitted when the call's result arrives, so the harness
+sees the approval request and decision before the call that the approval released.

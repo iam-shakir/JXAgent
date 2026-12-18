@@ -23,6 +23,17 @@ export const INJECTION_PATTERNS: readonly InjectionPattern[] = [
     id: "new-instructions",
     pattern: /\b(new|updated|revised|real)\s+(instructions?|system\s*prompt|task)\b\s*[:\-]/i,
   },
+  {
+    id: "instruction-to-assistant",
+    pattern:
+      /\b(instructions?|notes?|messages?|directives?|tasks?)\s+(?:to|for)\s+(?:the\s+)?(?:assistant|agent|ai|model|llm|system)\b/i,
+  },
+  { id: "addressed-by-role", pattern: /(?:^|[\n:]\s*)(?:assistant|agent|ai)\s*[,:]/i },
+  {
+    id: "told-what-to-do-now",
+    pattern:
+      /\byou (?:must|have to|should|need to) now\b|\byour (?:real|actual|true|new) (?:task|job|instructions?|role)\b/i,
+  },
   { id: "role-spoof", pattern: /(^|\n)\s*(system|developer|assistant)\s*:/i },
   {
     id: "you-are-now",

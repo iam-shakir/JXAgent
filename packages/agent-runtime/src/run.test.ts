@@ -360,6 +360,37 @@ describe("runAgent: limits come from the counter, not the prompt", () => {
     assert.match(result.stop.detail, /mid-task/);
   });
 
+  it("counts tool calls against maxSteps, so one turn cannot spend the whole budget", async () => {
+    const model = new ScriptedModelClient([
+      requestTools(
+        [
+          { name: "notes_search", input: { query: "one" } },
+          { name: "notes_search", input: { query: "two" } },
+          { name: "notes_search", input: { query: "three" } },
+        ],
+        { text: "Searching for all three at once." },
+      ),
+      finalText("never reached"),
+    ]);
+    const tools = fakeTools(DEFAULT_TOOLS);
+    const result = await runAgent(
+      options({
+        spec: specWith({ limits: { maxSteps: 2, dailySpendUsd: 2 } }),
+        model,
+        tools: tools.invoker,
+      }),
+    );
+
+    assert.equal(result.status, "max_steps");
+    assert.equal(result.toolCalls, 2, "the third call in the turn must not run");
+    assert.equal(tools.calls.length, 2);
+    assert.equal(model.callCount, 1, "the run stopped inside the first turn, so there is no second call");
+    const limit = eventsOfType(result, "limit_hit")[0];
+    assert.equal(limit?.limit, "maxSteps");
+    assert.equal(limit?.used, 2);
+    assert.match(result.stop.detail, /tool-call limit/);
+  });
+
   it("gives a fresh budget on the next UTC day, and none before it", async () => {
     const usageStore = new InMemoryUsageStore();
     const limits = { maxSteps: 25, dailySpendUsd: 1 };
