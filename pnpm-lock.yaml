@@ -40,6 +40,22 @@ importers:
         specifier: ^5
         version: 5.9.3
 
+  packages/agent-runtime:
+    dependencies:
+      '@forge/agent-spec':
+        specifier: workspace:*
+        version: link:../agent-spec
+    devDependencies:
+      '@types/node':
+        specifier: ^24
+        version: 24.19.5
+      tsx:
+        specifier: ^4
+        version: 4.23.16
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+
   packages/agent-spec:
     dependencies:
       zod:
