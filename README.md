@@ -27,6 +27,8 @@ cp .env.example .env   # fill in the keys
 pnpm typecheck
 ```
 
+CI runs `pnpm typecheck` on every pull request (`.github/workflows/ci.yml`).
+
 ## Environment variables
 
 See `.env.example`. Both provider keys are needed to run the spikes. Without a key a spike prints
