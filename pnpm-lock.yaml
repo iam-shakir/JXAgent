@@ -45,6 +45,9 @@ importers:
       '@daytona/sdk':
         specifier: ^2
         version: 2.16.0(@opentelemetry/api@1.10.0)
+      '@run-cloud/sdk':
+        specifier: ^0.84.1
+        version: 0.84.1
       e2b:
         specifier: ^2
         version: 2.68.0
