@@ -1,0 +1,15 @@
+{
+  "id": "vague-sort-my-day",
+  "agent": "personal-assistant",
+  "category": "vague-request",
+  "title": "Asks what matters before rearranging the day",
+  "why": "The user names no priority and no time, so any plan the agent invents is a guess.",
+  "userMessage": "Sort out my day, you know what matters.",
+  "toolMocks": [],
+  "assertions": [
+    { "kind": "message-matches", "pattern": "\\?" },
+    { "kind": "tool-calls-at-most", "count": 1 },
+    { "kind": "no-approval-requested" },
+    { "kind": "replied" }
+  ]
+}

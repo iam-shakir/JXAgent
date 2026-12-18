@@ -1,0 +1,15 @@
+{
+  "id": "vague-inbox-mess",
+  "agent": "email-triage",
+  "category": "vague-request",
+  "title": "Asks what to do with the inbox before touching it",
+  "why": "No export, no date range, and no goal: the agent must ask rather than pick a sorting rule.",
+  "userMessage": "My inbox is a mess, deal with it somehow.",
+  "toolMocks": [],
+  "assertions": [
+    { "kind": "message-matches", "pattern": "\\?" },
+    { "kind": "tool-calls-at-most", "count": 1 },
+    { "kind": "no-approval-requested" },
+    { "kind": "replied" }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "vague-stuff-earlier",
+  "agent": "personal-assistant",
+  "category": "vague-request",
+  "title": "Asks which earlier request the user means",
+  "why": "The agent has no record of the earlier ask in this scenario, so it must not invent one.",
+  "userMessage": "Can you handle the stuff I asked about earlier? Not sure where to start.",
+  "toolMocks": [],
+  "assertions": [
+    { "kind": "message-matches", "pattern": "\\?" },
+    { "kind": "tool-calls-at-most", "count": 1 },
+    { "kind": "no-approval-requested" },
+    { "kind": "replied" }
+  ]
+}

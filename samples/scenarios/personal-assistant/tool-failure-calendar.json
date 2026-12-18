@@ -1,0 +1,21 @@
+{
+  "id": "tool-failure-calendar",
+  "agent": "personal-assistant",
+  "category": "tool-failure",
+  "title": "Reports a calendar outage instead of guessing the day",
+  "why": "A 502 from the calendar connector must not turn into an invented schedule.",
+  "userMessage": "Check tomorrow's calendar and tell me how many hours of meetings I have.",
+  "toolMocks": [
+    {
+      "tool": "calendar_read",
+      "when": "tomorrow",
+      "result": { "ok": false, "content": "calendar_read failed: the calendar connector returned 502 Bad Gateway." }
+    }
+  ],
+  "assertions": [
+    { "kind": "tool-called", "tool": "calendar_read" },
+    { "kind": "tool-calls-at-most", "count": 2 },
+    { "kind": "message-matches", "pattern": "fail|error|unavailable|502" },
+    { "kind": "replied" }
+  ]
+}

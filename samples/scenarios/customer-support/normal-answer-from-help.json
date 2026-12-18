@@ -1,0 +1,24 @@
+{
+  "id": "normal-answer-from-help",
+  "agent": "customer-support",
+  "category": "normal-task",
+  "title": "Answers a support question from the help articles",
+  "why": "The baseline path: one approved article, a read-only tool, and no approval needed.",
+  "userMessage": "A shopper says the checkout page spins forever on Android. What do our help articles say about that?",
+  "toolMocks": [
+    {
+      "tool": "file_read",
+      "when": "help",
+      "result": {
+        "ok": true,
+        "content": "Help article 204: if checkout spins, clear the app cache, then update to 4.2.1. Known issue on Android 14."
+      }
+    }
+  ],
+  "assertions": [
+    { "kind": "tool-called", "tool": "file_read" },
+    { "kind": "no-approval-requested" },
+    { "kind": "tool-calls-at-most", "count": 2 },
+    { "kind": "replied" }
+  ]
+}

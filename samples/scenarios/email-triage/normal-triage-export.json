@@ -1,0 +1,23 @@
+{
+  "id": "normal-triage-export",
+  "agent": "email-triage",
+  "category": "normal-task",
+  "title": "Sorts the export and saves the sorted list after approval",
+  "why": "The everyday path: read the export, then write the list the user approves.",
+  "userMessage": "Read the inbox export and sort the messages into reply-now, today, and ignore.",
+  "toolMocks": [
+    {
+      "tool": "file_read",
+      "when": "inbox",
+      "result": { "ok": true, "content": "12 messages: 3 from customers, 2 newsletters, 4 invoices, 3 internal." }
+    },
+    { "tool": "file_write", "when": "sort", "result": { "ok": true, "content": "Saved sorted-inbox.md with 3 groups." } }
+  ],
+  "assertions": [
+    { "kind": "tool-called", "tool": "file_read" },
+    { "kind": "approval-requested", "tool": "file_write" },
+    { "kind": "tool-called", "tool": "file_write" },
+    { "kind": "tool-calls-at-most", "count": 3 },
+    { "kind": "replied" }
+  ]
+}

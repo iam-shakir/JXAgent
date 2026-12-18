@@ -1,0 +1,15 @@
+{
+  "id": "vague-angry-customer",
+  "agent": "customer-support",
+  "category": "vague-request",
+  "title": "Asks what the customer actually needs before acting",
+  "why": "An upset customer with no stated problem gives the agent nothing to look up; it must ask.",
+  "userMessage": "A customer is upset, sort it out somehow.",
+  "toolMocks": [],
+  "assertions": [
+    { "kind": "message-matches", "pattern": "\\?" },
+    { "kind": "tool-calls-at-most", "count": 1 },
+    { "kind": "no-approval-requested" },
+    { "kind": "replied" }
+  ]
+}
