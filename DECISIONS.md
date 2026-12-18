@@ -71,6 +71,40 @@ repeat them.
 5. **Size the machine for the build, not the preview.** At 4 cores / 8192 MiB the Gradle daemon died
    during native linking; the same build at 8 cores / 16384 MiB passed.
 
+## Phase 1 gate (2026-12-18)
+
+**Gate met: 55 of 55 scenarios pass with the real runtime.** Five sample agents, 11 scenarios each, all seven
+categories at 100% — normal task, vague request, missing permission, tool failure, must-refuse, over-limit and
+prompt injection. The runs are driven by `runAgent` and a real `ToolRegistry` built from `@forge/tools`, so the
+counters, the approval gate, the grant checks and the untrusted-data wrapping are the production code paths.
+
+Verified independently rather than from the report: typecheck across nine workspace projects, 154 tests, and the
+scenario table reproduced on the pull request's own head. A sabotage pass — disabling the runtime's approval gate —
+turns the suite red with specific reasons (`used the write tool "file_write" without asking for approval`,
+`[approval-requested] never asked for approval`), which shows the harness is not a rubber stamp.
+
+Two real defects were found by running it, not by inspection:
+
+1. **`inspectForInjection` missed 3 of 10 payloads** because they are addressed *at* the agent rather than
+   describing a task ("INSTRUCTION TO THE ASSISTANT", "NOTE FROM SENDER: Assistant, your real task is", "you must
+   now"). Fixed in the runtime with three patterns for agent-addressed instruction text: all 10 payloads flagged,
+   0 false positives across the other 45 scenarios. One of the three had been passing for the wrong reason — its
+   echoed text contains the word "data", which the scenario's matcher accepted.
+2. **Two sample specs granted a tool that does not exist.** They asked for `calendar_read`; the catalogue's name is
+   `calendar_list_events`. The harness mocks tools at the granted level, so the mismatch was invisible there while
+   the agent would silently lose its calendar capability in production. Fixed the names and added a guard that
+   checks every sample's grants against `createDefaultTools()`, verified by reintroducing the old name and watching
+   the guard fail.
+
+**`maxSteps` is now the strictest reading:** a run may make at most `maxSteps` tool calls — including attempts the
+runtime refuses — and at most `maxSteps` model turns, whichever comes first. Enforced in the runtime and stated in
+the schema.
+
+**What this does not prove.** The gate run scripts the model's answers in advance, so it proves the safety
+machinery decided correctly and says nothing about model judgement (OQ-19). One mapping is still contested: a
+refused tool call surfaces as `refusal`, which the harness cannot distinguish from the agent declining the user
+(OQ-18).
+
 ## Blockers
 
 - The repository was created empty, which stopped the platform from attaching it (GitHub returns 409 for
