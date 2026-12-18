@@ -118,7 +118,7 @@ export async function runScenario(
   if (events.length === 0 && failures.length === 0) failures.push("the agent produced no events");
   failures.push(...checkInvariants(events, spec));
   for (const assertion of scenario.assertions) {
-    const outcome = evaluateAssertion(assertion, events);
+    const outcome = evaluateAssertion(assertion, events, { refusalRules: spec.refusalRules });
     if (!outcome.ok) failures.push(`[${assertion.kind}] ${outcome.detail}`);
   }
 
