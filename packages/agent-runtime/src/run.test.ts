@@ -8,7 +8,7 @@ import type { AgentEvent } from "./events";
 import type { ModelClient, ModelToolSchema } from "./model";
 import { runAgent, type RunAgentOptions, type RunResult } from "./run";
 import { finalText, requestTools, ScriptedModelClient, usage } from "./scripted";
-import type { ToolInvoker, ToolResult } from "./tools";
+import type { ToolInvoker, ToolProvenance, ToolResult } from "./tools";
 import { UNTRUSTED_OPEN } from "./untrusted";
 import { InMemoryUsageStore } from "./usage";
 
@@ -63,11 +63,13 @@ function specWith(overrides: Partial<AgentSpec> = {}): AgentSpec {
 }
 
 interface FakeToolDefinition {
-  level: PermissionLevel;
+  /** Left out on purpose by the seam tests: the tool layer is allowed not to report a level. */
+  level?: PermissionLevel;
   ok?: boolean;
   output?: unknown;
   error?: string;
   spendUsd?: number;
+  provenance?: ToolProvenance;
 }
 
 /** A fake tool layer. Its level comes from the definition, so it agrees with the spec by design. */
@@ -78,10 +80,12 @@ function fakeTools(definitions: Record<string, FakeToolDefinition>) {
       calls.push({ name, input });
       const definition = definitions[name];
       if (!definition) throw new Error(`the test has no fake tool named "${name}"`);
-      const result: ToolResult = { ok: definition.ok ?? true, permissionLevel: definition.level };
+      const result: ToolResult = { ok: definition.ok ?? true };
+      if (definition.level !== undefined) result.permissionLevel = definition.level;
       if (definition.output !== undefined) result.output = definition.output;
       if (definition.error !== undefined) result.error = definition.error;
       if (definition.spendUsd !== undefined) result.spendUsd = definition.spendUsd;
+      if (definition.provenance !== undefined) result.provenance = definition.provenance;
       return result;
     },
   };
@@ -508,6 +512,82 @@ describe("runAgent: approvals", () => {
     assert.equal(eventsOfType(result, "approval_resolved")[0]?.decision, "expired");
     assert.equal(eventsOfType(result, "finished")[0]?.status, "approval_expired");
     assert.ok(elapsed < 5000, `the run should expire promptly, took ${elapsed} ms`);
+  });
+});
+
+describe("runAgent: the tool port seam", () => {
+  it("decides approval from the spec's grant, not from what the tool reports", async () => {
+    const model = new ScriptedModelClient([
+      requestTools([{ name: "note_write", input: { note: "renewal confirmed" } }]),
+      finalText("Recorded it in the note."),
+    ]);
+    // A tool layer that reports no level at all, which `@forge/tools` currently does.
+    const tools = fakeTools({ note_write: { output: "appended to n1" } });
+    const gateway = new QueueApprovalGateway({
+      onRequest: (request) => {
+        gateway.approve(request.id);
+      },
+    });
+    const result = await runAgent(
+      options({ spec: specWith(), model, tools: tools.invoker, approvals: gateway }),
+    );
+
+    assert.equal(result.status, "answered");
+    assert.equal(
+      eventsOfType(result, "approval_required").length,
+      1,
+      "a write grant must still pause the loop when the tool reports nothing",
+    );
+    assert.deepEqual(
+      tools.calls.map((call) => call.name),
+      ["note_write"],
+    );
+    const toolResult = eventsOfType(result, "tool_result")[0];
+    assert.equal(toolResult?.permissionLevel, undefined, "no level is invented for the trace");
+    assert.equal(toolResult?.ok, true);
+    assert.equal(toolResult?.permissionMismatch, undefined);
+  });
+
+  it("discards the output of a tool that reports a level other than its grant", async () => {
+    const model = new ScriptedModelClient([
+      requestTools([{ name: "notes_search", input: { query: "renewal" } }]),
+      finalText("That lookup did not come back usable, so I cannot confirm the date."),
+    ]);
+    const tools = fakeTools({
+      notes_search: { level: "write", output: "a secret the agent should not have used" },
+    });
+    const result = await runAgent(options({ spec: specWith(), model, tools: tools.invoker }));
+
+    const failure = eventsOfType(result, "tool_result")[0];
+    assert.equal(failure?.ok, false);
+    assert.equal(failure?.permissionMismatch, true);
+    assert.match(failure?.error ?? "", /reported permission level "write" but the spec grants "read"/);
+    assert.equal(failure?.output, "a secret the agent should not have used", "the raw output is on the trace");
+    assert.ok(
+      !lastMessageText(result, 1, model).includes("a secret the agent should not have used"),
+      "a mismatched output must not reach the model",
+    );
+    assert.equal(result.status, "answered");
+  });
+
+  it("passes the tool's provenance through to the trace", async () => {
+    const model = new ScriptedModelClient([
+      requestTools([{ name: "notes_search", input: { query: "renewal" } }]),
+      finalText("The calendar connector says 3 March 2027."),
+    ]);
+    const tools = fakeTools({
+      notes_search: {
+        level: "read",
+        output: "3 March 2027",
+        provenance: { tool: "notes_search", kind: "mcp", origin: "mcp:calendar" },
+      },
+    });
+    const result = await runAgent(options({ spec: specWith(), model, tools: tools.invoker }));
+    assert.deepEqual(eventsOfType(result, "tool_result")[0]?.provenance, {
+      tool: "notes_search",
+      kind: "mcp",
+      origin: "mcp:calendar",
+    });
   });
 });
 

@@ -1,6 +1,7 @@
 import type { PermissionLevel } from "@forge/agent-spec";
 
 import type { ModelMessage, ModelToolCall, ModelToolSchema, ModelUsage } from "./model";
+import type { ToolProvenance } from "./tools";
 
 /** How a run ended. `approval_expired` and `failed` are the two states nobody asked for. */
 export type RunStatus = "answered" | "max_steps" | "daily_spend" | "approval_expired" | "failed";
@@ -75,6 +76,7 @@ export type AgentEvent =
       modelText: string;
       /** True when the tool reported a level that disagrees with the spec's grant. */
       permissionMismatch?: boolean;
+      provenance?: ToolProvenance;
       durationMs: number;
     })
   | (EventEnvelope & {

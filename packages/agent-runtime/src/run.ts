@@ -365,8 +365,9 @@ export async function runAgent(options: RunAgentOptions): Promise<RunResult> {
       result = { ok: false, error: `the tool threw: ${messageOf(error)}`, permissionLevel: level };
     }
 
-    // A tool that reports a level other than its grant is not trusted to have run as granted.
-    const mismatch = result.permissionLevel !== level;
+    // A tool that reports a level other than its grant is not trusted to have run as granted. A tool
+    // that reports none is fine: the grant, not the tool, decides what needed approval.
+    const mismatch = result.permissionLevel !== undefined && result.permissionLevel !== level;
     const ok = result.ok && !mismatch;
     const error = mismatch
       ? `the tool reported permission level "${result.permissionLevel}" but the spec grants "${level}", so its output was discarded`
@@ -381,8 +382,9 @@ export async function runAgent(options: RunAgentOptions): Promise<RunResult> {
       ok,
       ...(result.output !== undefined ? { output: result.output } : {}),
       ...(error !== undefined ? { error } : {}),
-      permissionLevel: result.permissionLevel,
+      ...(result.permissionLevel !== undefined ? { permissionLevel: result.permissionLevel } : {}),
       ...(result.spendUsd !== undefined ? { spendUsd: result.spendUsd } : {}),
+      ...(result.provenance !== undefined ? { provenance: result.provenance } : {}),
       injectionSuspect: block.injectionSuspect,
       ...(block.matches.length > 0 ? { injectionMatches: block.matches } : {}),
       modelText: block.text,

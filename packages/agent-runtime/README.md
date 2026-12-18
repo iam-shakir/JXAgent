@@ -47,3 +47,50 @@ become a tool call the user never asked for.
 ## Tests
 
 `pnpm test` runs `node --import tsx --test src/*.test.ts`. No test needs a key or a network.
+
+## Wiring `@forge/tools` (the caller's job, not this package's)
+
+This package imports nothing from `@forge/tools`; the two meet in the wiring layer, which owns both.
+Measured against the tool layer's own shapes: `ToolRegistry.get(name)` gives a definition with
+`permission` and `invoke(input, ctx)`, and its `invoke` reports failures as `{ isError: true, content }`
+rather than throwing.
+
+```ts
+import { z } from "zod";
+import type { ToolInvoker, ModelToolSchema } from "@forge/agent-runtime";
+import type { ToolRegistry, ToolContext } from "@forge/tools";
+
+function invoker(registry: ToolRegistry, ctx: ToolContext): ToolInvoker {
+  return {
+    async invoke(name, input) {
+      const definition = registry.get(name);
+      if (!definition) {
+        return { ok: false, error: `the tool layer has no tool named "${name}"` };
+      }
+      const result = await definition.invoke(input, ctx);
+      return {
+        ok: !result.isError,
+        ...(result.isError ? { error: result.content } : { output: result.content }),
+        permissionLevel: definition.permission,
+        ...(result.spendUsd !== undefined ? { spendUsd: result.spendUsd } : {}),
+        ...(result.provenance ? { provenance: result.provenance } : {}),
+      };
+    },
+  };
+}
+
+// The model port wants JSON Schema, so the caller converts the tool layer's zod schemas.
+const toolSchemas: ModelToolSchema[] = registry.list().map((definition) => ({
+  name: definition.name,
+  description: definition.description,
+  inputSchema: z.toJSONSchema(definition.inputSchema) as Record<string, unknown>,
+}));
+```
+
+Three points worth not losing:
+
+1. `permissionLevel` is optional on `ToolResult` and is only cross-checked. Approval is decided from
+   `spec.tools`, so a tool cannot gain or dodge an approval by what it reports.
+2. `runAgent` passes a tool's name to the invoker only when the spec grants it, so the tool layer's
+   `resolve()`/`resolveForSpec()` is a second line of defence rather than the first.
+3. `spendUsd` should be set on failure too, since a metered call that errored has still been metered.
