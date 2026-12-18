@@ -15,3 +15,4 @@ coverage/
 # Hidden scratch scripts from probing live providers. Anything worth keeping becomes a
 # proper entry under spikes/ instead of a stray file in a package.
 packages/*/.*.ts
+data/

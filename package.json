@@ -8,6 +8,7 @@
   },
   "scripts": {
     "typecheck": "pnpm -r --if-present run typecheck",
+    "test": "pnpm -r --if-present run test",
     "build": "pnpm --filter @forge/web run build",
     "dev:web": "pnpm --filter @forge/web run dev",
     "spike:a": "pnpm --filter @forge/spikes run spike:a",

@@ -38,8 +38,9 @@ async function main(): Promise<void> {
   });
 
   await spike.step("write and read a file", async () => {
-    await build.writeFile(sandbox.id, "/tmp/forge-probe.txt", "forge\n");
-    const back = await build.readFile(sandbox.id, "/tmp/forge-probe.txt");
+    // Deliberately not /tmp: a run.cloud snapshot did not carry /tmp across a restore.
+    await build.writeFile(sandbox.id, "/root/forge-probe.txt", "forge\n");
+    const back = await build.readFile(sandbox.id, "/root/forge-probe.txt");
     if (back.trim() !== "forge") throw new Error(`read back ${JSON.stringify(back)}`);
   });
 
@@ -50,7 +51,7 @@ async function main(): Promise<void> {
     );
     if (restored) {
       await spike.step("restored sandbox kept the file", async () => {
-        const back = await build.readFile(restored.id, "/tmp/forge-probe.txt");
+        const back = await build.readFile(restored.id, "/root/forge-probe.txt");
         if (back.trim() !== "forge") throw new Error("snapshot did not restore the file");
       });
       await spike.step("destroy restored sandbox", () => build.destroy(restored.id));

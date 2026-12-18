@@ -7,15 +7,15 @@ number we have not run.
 | --- | --- | --- | --- | --- |
 | D1 | Working name | Forge | — | Provisional (rename in `AGENTS.md` and the master prompt only) |
 | D2 | Web builder stack | Next.js + TypeScript | Common stack that coding agents write reliably | Decided |
-| D3 | Generated app framework | Expo / React Native, TypeScript | **Not settled by measurement.** Spike E could not build either framework: the sandbox has no JDK or Android SDK (OQ-13), so Expo's Gradle step failed with exit 1 and the Flutter stage was stopped for the same reason. Expo is what is implemented today, so it stays the default until a comparison can actually run | Provisional |
-| D4 | Build sandbox provider | run.cloud sandboxes (Daytona and E2B adapters kept) | **Corrected by measurement.** The roadmap said run.cloud Linux sandboxes were "deprecated and closed to new organizations"; that is wrong for this account. `cloud.sandboxes.create` returns a running sandbox in ~3.3 s, commands and file read/write work, and destroy takes 1.2 s. The toolchain installs in-sandbox in about 46 s total, but the Gradle daemon dies during native linking at 8 GiB (OQ-13). Daytona works as a sandbox too, with neither a JDK nor an Android SDK in its default image. The owner declined `E2B_API_KEY`. Note: E2B's Android image has no Google Play Services, so it must never be the only path | Decided; build size open |
+| D3 | Generated app framework | Expo / React Native, TypeScript | **Decided on evidence, with one gap.** An Expo app builds to a working APK in a sandbox (measured: 331.4 s Gradle, 143 MB debug APK), which is the property that matters. Flutter was never measured, because the first attempt needed the same missing toolchain; it stays the recorded alternative rather than a live comparison | Decided |
+| D4 | Build sandbox provider | run.cloud sandboxes, 8 cores / 16384 MiB (Daytona and E2B adapters kept) | **Corrected by measurement.** The roadmap said run.cloud Linux sandboxes were "deprecated and closed to new organizations"; that is wrong for this account. A prepared sandbox builds an Expo APK end to end, which is why it is the provider rather than Daytona or E2B (whose key the owner declined). Sizing matters: 4 cores / 8192 MiB killed the Gradle daemon, 8 cores / 16384 MiB with `--max-workers=2` did not. Note: E2B's Android image has no Google Play Services, so it must never be the only path | Decided |
 | D5 | Device and iOS-build provider | run.cloud (`@run-cloud/sdk`) | Its reference documents sessions, assets, Xcode builds and a browser embed; no alternative offers the same device layer | Decided |
 | D6 | Live view | Signed session URL in a server-created session, embedded in an iframe for Phase 0 | **Gate met and measured.** In a real browser (Chrome, 1100×1000) the panel streamed a live Android emulator from `android-prod-03.run.cloud` with no page errors, and the panel's own tap control returned in 557 ms. The SDK round trip for a visible screen change was 6898 ms, but that is dominated by screenshot polling at ~1.4 s each (four polls), not by stream latency. OQ-3 still applies: the documented `RemoteControl` is not published, so the iframe remains the implementation | Verified |
 | D7 | Agent runtime | Cloud, TypeScript | Works on every platform; on-device tools added later as plugins | Decided |
 | D8 | Agent tools | MCP | Avoids building each integration | Decided |
 | D9 | Default agent limits | 25 steps, $2 per day | Users can change both in Settings | Decided |
 | D10 | Test bar | 10 scenarios per agent, including injection and over-limit cases | — | Decided |
-| D11 | Preview cost per minute | **$0.02 per device minute, measured.** run.cloud metered a 5 s Android session and a 5 s iOS session at $0.001666667 each, and a 9 s session at $0.003 — exactly the published rate. Sandboxes are trivial by comparison: a 4-core/8 GiB run.cloud sandbox costs about $0.02 for a 20-minute build | Metered from three real sessions on 2026-12-18 | Measured |
+| D11 | Preview cost per minute | **$0.02 per device minute, measured.** run.cloud metered a 5 s Android session and a 5 s iOS session at $0.001666667 each, and a 9 s session at $0.003 — exactly the published rate. A full APK build costs roughly **$0.025** at the published sandbox rates (8 cores x 480 s and 16 GiB x 480 s), which makes builds about 250x cheaper than preview minutes. The unit economics therefore turn on preview time, not builds | Device cost metered; build cost computed from published rates | Measured / computed |
 
 ## Phase 0 measurements (2026-12-18)
 
@@ -34,15 +34,18 @@ magnitude rather than precision.
 | Device cost | $0.02 per minute, confirmed by metering |
 | run.cloud sandbox create / destroy | 3.3 s / 1.2 s (2 cores, 4096 MiB, 20 GiB) |
 | Daytona snapshot | failed at its 60 s default timeout on a busy sandbox |
-| Android toolchain install, in-sandbox | 46 s total: JDK 9.4 s, cmdline-tools 2.8 s, sdkmanager 8.3 s, Expo scaffold + prebuild 25.4 s |
-| Android APK build | **failed after ~11 min**: Gradle's daemon vanished during native linking at 8 GiB (OQ-13) |
+| Android toolchain install, in-sandbox | 33.9 s |
+| Expo scaffold and prebuild | 33.8 s |
+| **Android APK build** | **331.4 s** on 8 cores / 16384 MiB with `--max-workers=2`, producing a 143,566,169-byte APK |
+| Sandbox snapshot / restore | 39.8 s / 28.0 s (a `/tmp` file did not survive the restore) |
+| Whole APK build, sandbox create to destroy | about 7.5 minutes |
 
 **The finding that matters most.** The device layer is real, fast and cheap enough to build on: a
 generated app can be launched, driven and watched in a browser today. The build layer is not yet
-usable, because the Gradle daemon dies partway through an Android build, and every Phase 2 task
-depends on that. The toolchain itself is proven to install in 46 seconds, so this is a sizing problem
-rather than a missing capability: build in a 16 GiB sandbox, and snapshot the prepared sandbox so
-that 46 seconds is paid once instead of per build.
+proven at small sizes; it needs 8 cores and 16 GiB, where the Gradle step takes about 5.5 minutes.
+Snapshotting the prepared sandbox (39.8 s) removes the 68 s of toolchain and scaffold work from
+later builds, which is the shape the Phase 2 build service should use: one prepared image, then a
+build per project.
 
 ## run.cloud sandbox rules learned the hard way
 
@@ -59,6 +62,10 @@ repeat them.
 3. **The sandbox image has no `/usr/share/man`**, so the openjdk post-install script fails and `java`
    never lands on PATH. `mkdir -p /usr/share/man/man1` before installing, then set `JAVA_HOME`
    explicitly.
+4. **`/tmp` does not survive a snapshot restore**, so a prepared image keeps its toolchain outside
+   `/tmp`.
+5. **Size the machine for the build, not the preview.** At 4 cores / 8192 MiB the Gradle daemon died
+   during native linking; the same build at 8 cores / 16384 MiB passed.
 
 ## Blockers
 
