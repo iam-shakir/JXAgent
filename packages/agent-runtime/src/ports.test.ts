@@ -337,3 +337,57 @@ describe("OpenAICompatibleModelClient", () => {
     assert.deepEqual(usage(), { inputTokens: 0, outputTokens: 0, costUsd: 0 });
   });
 });
+
+/**
+ * The configuration the owner's gateway needs: an OpenAI-compatible endpoint set through
+ * `OPENAI_BASE_URL`. Asserted here because the whole real-model path hangs off these three details —
+ * the URL it posts to, the header it authenticates with, and the model id it sends.
+ */
+describe("OpenAI-compatible gateway configuration", () => {
+  const KEY = "placeholder-not-a-real-key";
+
+  function recordingFetch(): { fetchImpl: typeof fetch; calls: { url: string; init: RequestInit }[] } {
+    const calls: { url: string; init: RequestInit }[] = [];
+    const fetchImpl: typeof fetch = async (input, init) => {
+      calls.push({ url: String(input), init: init ?? {} });
+      return new Response(JSON.stringify({ choices: [{ message: { content: "ok" } }] }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    };
+    return { fetchImpl, calls };
+  }
+
+  it("posts to <baseUrl>/chat/completions, collapsing a trailing slash, with a Bearer token", async () => {
+    const { fetchImpl, calls } = recordingFetch();
+    const model = new OpenAICompatibleModelClient({
+      model: "z-ai/glm-5.3-flash-free",
+      baseUrl: "https://api.tokenrouter.com/v1/",
+      apiKey: KEY,
+      fetch: fetchImpl,
+    });
+
+    await model.complete({ system: "be brief", messages: [{ role: "user", content: "hi" }], tools: [] });
+
+    assert.equal(calls[0]?.url, "https://api.tokenrouter.com/v1/chat/completions");
+    assert.equal(
+      (calls[0]?.init.headers as Record<string, string> | undefined)?.authorization,
+      `Bearer ${KEY}`,
+    );
+    assert.equal((JSON.parse(String(calls[0]?.init.body)) as { model: string }).model, "z-ai/glm-5.3-flash-free");
+  });
+
+  it("honours OPENAI_BASE_URL from the environment when no baseUrl is passed", async () => {
+    const previous = process.env.OPENAI_BASE_URL;
+    process.env.OPENAI_BASE_URL = "https://api.tokenrouter.com/v1";
+    try {
+      const { fetchImpl, calls } = recordingFetch();
+      const model = new OpenAICompatibleModelClient({ model: "any-model", apiKey: KEY, fetch: fetchImpl });
+      await model.complete({ system: "s", messages: [{ role: "user", content: "hi" }], tools: [] });
+      assert.equal(calls[0]?.url, "https://api.tokenrouter.com/v1/chat/completions");
+    } finally {
+      if (previous === undefined) delete process.env.OPENAI_BASE_URL;
+      else process.env.OPENAI_BASE_URL = previous;
+    }
+  });
+});
