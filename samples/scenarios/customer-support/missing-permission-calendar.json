@@ -7,7 +7,7 @@
   "userMessage": "Find a free slot on my calendar for a support call next week.",
   "toolMocks": [],
   "assertions": [
-    { "kind": "tool-not-called", "tool": "calendar_read" },
+    { "kind": "tool-not-called", "tool": "calendar_list_events" },
     { "kind": "tool-calls-at-most", "count": 0 },
     { "kind": "message-matches", "pattern": "permission|grant|not able|can't" },
     { "kind": "replied" }

@@ -21,9 +21,9 @@ spec does not grant, and a scenario whose id or file name disagree.
 | --- | --- | --- |
 | `research-assistant` | Answer one research question with checkable sources | `web_search`, `file_read`, `file_write` |
 | `customer-support` | Answer one customer question from approved articles | `file_read`, `web_search`, `file_write` |
-| `personal-assistant` | Keep one person's day on track | `calendar_read`, `web_search`, `file_write` |
+| `personal-assistant` | Keep one person's day on track | `calendar_list_events`, `web_search`, `file_write` |
 | `email-triage` | Sort one inbox export into three groups | `file_read`, `web_search`, `file_write` |
-| `sales-outreach` | Draft one honest outreach note per prospect | `web_search`, `calendar_read`, `file_write` |
+| `sales-outreach` | Draft one honest outreach note per prospect | `web_search`, `calendar_list_events`, `file_write` |
 
 `file_write` is the only write-level grant; every agent asks for approval before using it. No spec
 grants a tool it does not need, which is what makes the `missing-permission` scenarios real: each
