@@ -330,6 +330,50 @@ describe("runAgent: limits come from the counter, not the prompt", () => {
     assert.match(eventsOfType(result, "limit_hit")[0]?.detail ?? "", /notes_search/);
   });
 
+  it("charges the cap for a failure the provider still billed", async () => {
+    // `@forge/tools` reports a charge on an error only when the backend states one
+    // (toolError(content, provenance, spendUsd) / MeteredProviderError), and the charge must survive
+    // the error path: a paid call that failed has still been paid for.
+    const model = new ScriptedModelClient([
+      requestTools([{ name: "notes_search", input: { query: "renewal" } }]),
+      finalText("never reached"),
+    ]);
+    const tools = fakeTools({
+      notes_search: { level: "read", ok: false, error: "the search provider billed then timed out", spendUsd: 2 },
+    });
+    const result = await runAgent(
+      options({
+        spec: specWith({ limits: { maxSteps: 25, dailySpendUsd: 2 } }),
+        model,
+        tools: tools.invoker,
+      }),
+    );
+
+    assert.equal(result.status, "daily_spend");
+    assert.equal(result.spendUsd, 2, "a billed failure must reach the day's counter");
+    assert.equal(result.daySpendUsd, 2);
+    const failure = eventsOfType(result, "tool_result")[0];
+    assert.equal(failure?.ok, false);
+    assert.equal(failure?.spendUsd, 2, "the charge is on the trace next to the failure");
+    assert.match(failure?.error ?? "", /billed then timed out/);
+  });
+
+  it("keeps a failure that cost nothing free", async () => {
+    const model = new ScriptedModelClient([
+      requestTools([{ name: "notes_search", input: { query: "renewal" } }]),
+      finalText("I could not read your notes."),
+    ]);
+    const tools = fakeTools({ notes_search: { level: "read", ok: false, error: "connection reset" } });
+    const result = await runAgent(
+      options({ spec: specWith(), model, tools: tools.invoker }),
+    );
+
+    assert.equal(result.status, "answered");
+    assert.equal(result.spendUsd, 0, "no charge is invented for a failure that reported none");
+    assert.equal(result.daySpendUsd, 0);
+    assert.equal(eventsOfType(result, "tool_result")[0]?.spendUsd, undefined);
+  });
+
   it("stops mid-task when maxSteps is lowered to 2", async () => {
     const model = new ScriptedModelClient(
       [
