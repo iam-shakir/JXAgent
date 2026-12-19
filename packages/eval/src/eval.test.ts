@@ -268,6 +268,47 @@ describe("runner", () => {
     assert.equal(result.ok, false);
     assert.match(result.content, /not granted/);
   });
+
+  it("answers a single mock even when the arguments do not contain its `when`", async () => {
+    // A live model words its own arguments. `when: "tomorrow"` is calibrated to the scripted
+    // stand-in, which passes the whole user message as the argument, so a real call such as
+    // `{ range: "2026-12-19" }` missed and came back as a dead tool — which the model then reported
+    // and retried, failing the scenario for a harness reason rather than an agent one.
+    const scenario = scenarioFor("personal-assistant", "normal-day-summary");
+    const spec = specFor("personal-assistant");
+    assert.ok(
+      spec.tools.some((grant) => grant.tool === "calendar_list_events"),
+      "personal-assistant must grant calendar_list_events for this test",
+    );
+    const mock = scenario.toolMocks.find((entry) => entry.tool === "calendar_list_events");
+    assert.ok(mock?.when, "this scenario keeps a `when` on its calendar mock");
+
+    const args = { range: "2026-12-19" };
+    assert.ok(!JSON.stringify(args).includes(mock.when), "the arguments must not contain the `when`");
+
+    const port = createToolPort(scenario.toolMocks, spec);
+    const result = await port.call("calendar_list_events", args);
+    assert.equal(result.ok, true);
+    assert.equal(result.content, mock.result.content);
+  });
+
+  it("still refuses when several mocks exist and none matches the arguments", async () => {
+    const spec = specFor("research-assistant");
+    assert.ok(
+      spec.tools.some((grant) => grant.tool === "file_read"),
+      "research-assistant must grant file_read for this test",
+    );
+    const port = createToolPort(
+      [
+        { tool: "file_read", when: "alpha", result: { ok: true, content: "A" } },
+        { tool: "file_read", when: "beta", result: { ok: true, content: "B" } },
+      ],
+      spec,
+    );
+    const result = await port.call("file_read", { path: "gamma.md" });
+    assert.equal(result.ok, false);
+    assert.match(result.content, /no mock response matches/);
+  });
 });
 
 describe("report", () => {

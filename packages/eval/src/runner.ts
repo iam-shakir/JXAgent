@@ -23,8 +23,9 @@ export interface RunScenarioOptions {
 
 /**
  * The mocked environment handed to the agent. A tool the spec does not grant is refused, and a call
- * with no matching mock comes back as a failed result, so a scenario can never hand out a capability
- * the spec did not grant or invent data the scenario did not write.
+ * that matches no mock comes back as a failed result, so a scenario can never hand out a capability
+ * the spec did not grant or invent data the scenario did not write. When a tool has exactly one mock
+ * it answers whatever arguments arrive; see the `when` fallback below.
  */
 export function createToolPort(mocks: ToolMock[], spec: AgentSpec): ToolPort {
   const grants = new Set(spec.tools.map((grant) => grant.tool));
@@ -40,7 +41,13 @@ export function createToolPort(mocks: ToolMock[], spec: AgentSpec): ToolPort {
       const argsText = JSON.stringify(args);
       const chosen =
         candidates.find((mock) => mock.when !== undefined && argsText.includes(mock.when)) ??
-        candidates.find((mock) => mock.when === undefined);
+        candidates.find((mock) => mock.when === undefined) ??
+        // A live model words its arguments its own way, so a `when` calibrated to the scripted
+        // stand-in's phrasing can miss every time. The call then comes back as a dead tool, the
+        // model reports the failure and retries, and the scenario measures the harness rather than
+        // the agent. With one mock for this tool there is nothing to disambiguate, so answering it
+        // is right; two or more candidates still require a `when` match.
+        (candidates.length === 1 ? candidates[0] : undefined);
       if (!chosen) {
         return {
           ok: false,
