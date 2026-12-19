@@ -144,9 +144,14 @@ so the floor is a number rather than a claim:
   observed directly as "the lookup failed — no schedule data came back". No scenario defines two mocks for the
   same tool (55 checked, zero duplicates), so a single-candidate fallback cannot change any scenario's intent;
   PR #9 lands that fix with a regression test. **Its share of the 29/55 cannot be isolated from this run**,
-  because a mock that fails still returns a completed call and so is indistinguishable in the report from a
-  genuine one. Isolating it means re-running the suite against the live model, which costs money and is the
-  owner's call, not an automatic step.
+  for a concrete reason: `summarizeEvents` in `packages/eval/src/report.ts` renders only `tool_call(<name>)`
+  and message text, never the tool result content, so a mock miss and a genuine empty result are identical in
+  the saved output — the port's own error string appears in no log. One failure is suggestive but unproven:
+  `personal-assistant/normal-deny-note` retries after the model says "The empty call didn't match anything".
+  Isolating it means re-running the suite against the live model, which costs money and is the owner's call,
+  not an automatic step. Per-scenario evidence for every claim above is kept at
+  `docs/phase1-live-model-run-2026-12-18.md`: a re-run yields a different table, and the original logs are
+  not durable.
 
 One operational note: the suite has to run inside a single session. Detached background processes are reaped
 when the sandbox recycles between turns, which silently killed the first two attempts at 8/55 and 23/55.
