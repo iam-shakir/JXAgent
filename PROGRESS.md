@@ -5,7 +5,7 @@ Current phase: **Phase 0 — Validate**. Phase 0 gate: a live emulator stream wo
 | Phase | Goal | Gate | Status |
 | --- | --- | --- | --- |
 | 0 | Validate the risky assumptions with throwaway spikes | Live emulator stream works in a browser | Complete |
-| 1 | Agent MVP: prompt to a working, approval-gated web agent | 5 sample agents pass scenario tests | Gate met (scripted models; see OQ-19) |
+| 1 | Agent MVP: prompt to a working, approval-gated web agent | 5 sample agents pass scenario tests | Gate met on the script (55/55); **29/55 against a real model** — see OQ-19 |
 | 2 | Android builder: prompt to a tested APK | 7 of 10 benchmark prompts end in a working APK | Not started |
 | 3 | iOS: same pipeline plus TestFlight | First generated app accepted into TestFlight | Not started |
 | 4 | Desktop: Mac and Windows installers | Signed installers run on clean machines | Not started |
@@ -28,6 +28,7 @@ Current phase: **Phase 0 — Validate**. Phase 0 gate: a live emulator stream wo
 
 | 2026-12-18 | Phase 1 gate | Closed the gate with the real runtime: **55/55 scenarios pass** across all seven categories, driven by `runAgent` and the real `ToolRegistry` over the runtime's scripted model, not by a fake. I verified it independently on PR #6's head (fb0fe5e): typecheck across nine projects, 154 tests, and the 55/55 table. I also ran a sabotage check — disabling the runtime's approval gate turns the suite red with precise reasons — so the harness is not a rubber stamp. | Two defects fixed: the runtime missed 3 of 10 injection payloads addressed at the agent, and two sample specs granted a tool name (`calendar_read`) that no tool defines. OQ-18 and OQ-19 record what is still open. |
 | 2026-12-18 | Live model | Built `packages/eval/src/live-agent.ts` and made the eval CLI stream per-scenario results, then scored against the real model. It works, and the first datapoint is a real finding: the live model failed `customer-support/normal-answer-from-help` by reading the same file four times where one read was expected, so **55/55 is a property of the scripted harness, not the agent**. The full run could not finish because the provided key vanished from the environment (present 14:42, absent 14:57). | Re-provide `OPENAI_API_KEY` and run `pnpm --filter @forge/eval run scenarios -- --agent src/live-agent.ts`; the streaming CLI shows progress and keeps partial results. |
+| 2026-12-18 | Real-model scoring | Scored all 55 scenarios against a live model (`z-ai/glm-5.3-flash-free` via the TokenRouter gateway) for the first time: **29/55 pass**. The scripted 55/55 is a harness property. `missing-permission` and `over-limit` hold at 5/5, but `tool-failure` is 0/5 — the model retries a failing tool up to 12 times instead of reporting it — and `normal-task` is 3/15 because it asks for write approval in prose and never calls the tool, so the approval gate's deny path is never exercised. Recorded two harness defects that make the number a floor. | Fix or accept the two harness defects, then decide whether the tool-failure and approval findings change the runtime before Phase 2. |
 
 ## Phase 0 checklist
 
