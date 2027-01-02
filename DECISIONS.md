@@ -137,6 +137,13 @@ so the floor is a number rather than a claim:
   so no tolerance change would help and they are genuine agent misses. Their events confirm it: on
   `email-triage/normal-check-sender` the only event is a message asking the user for the domain instead of
   searching.
+  **This defect is deliberately left unfixed, and that is a judgement rather than a mechanical change:** the
+  same family of assertions is what catches the retry storms, which are this run's largest finding — the
+  runaway cases trip `tool-calls-at-most` (12 calls, 11 calls and 4 calls where the scenario allows two or
+  fewer). Relaxing `tool-called`'s exact count is defensible for one legitimate retry, but widening the
+  tolerances generally would stop the suite reporting the retrying that the `tool-failure` category exists to
+  measure. Choosing between those is the owner's call, so nothing was changed; the measured size above is
+  what that choice costs or saves.
 - **Mock selection depends on the agent's own argument phrasing.** `createToolPort` chooses a mock whose `when`
   substring appears in `JSON.stringify(args)`, and those substrings are calibrated to the scripted stand-in's
   arguments (`argsFor` puts the whole user message into the argument), so a live model phrasing arguments
